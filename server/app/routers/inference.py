@@ -14,6 +14,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import billing
+from app.i18n import tr
 from app.deps import get_api_key_user, get_db
 from app.dispatch import JobFailed
 from app.errors import ApiError
@@ -85,7 +86,10 @@ async def create_chat_completion(
         raise ApiError(
             400,
             "invalid_request_error",
-            "Les réponses en flux (stream) arrivent avant le lancement ; envoyez stream: false.",
+            tr(
+                "Les réponses en flux (stream) ne sont pas encore disponibles ; envoyez stream: false.",
+                "Streaming responses are not available yet; send stream: false.",
+            ),
             code="stream_not_supported",
             param="stream",
         )
@@ -96,7 +100,10 @@ async def create_chat_completion(
         raise ApiError(
             404,
             "not_found_error",
-            f"Modèle inconnu : {payload.model}. La liste est sur GET /v1/models.",
+            tr(
+                f"Modèle inconnu : {payload.model}. La liste est sur GET /v1/models.",
+                f"Unknown model: {payload.model}. See GET /v1/models for the list.",
+            ),
             code="model_not_found",
             param="model",
         )
@@ -132,9 +139,13 @@ async def create_chat_completion(
         raise ApiError(
             402,
             "insufficient_credits",
-            f"Crédits insuffisants : cette requête peut coûter jusqu'à {_credits(short.needed)} crédit(s), "
-            f"il en reste {_credits(short.spendable)} de disponible(s). Rechargez votre compte "
-            "ou baissez max_tokens.",
+            tr(
+                f"Crédits insuffisants : cette requête peut coûter jusqu'à {_credits(short.needed)} crédit(s), "
+                f"il en reste {_credits(short.spendable)} de disponible(s). Rechargez votre compte "
+                "ou baissez max_tokens.",
+                f"Insufficient credits: this request may cost up to {_credits(short.needed)} credit(s), "
+                f"{_credits(short.spendable)} available. Top up your account or lower max_tokens.",
+            ),
             code="insufficient_credits",
         )
 
@@ -144,7 +155,7 @@ async def create_chat_completion(
         outcome = await dispatcher.run(job_id, model.slug, forwarded)
     except JobFailed as failure:
         await billing.release(session_factory, job_id)
-        raise ApiError(failure.status, failure.error_type, failure.message, code=failure.code)
+        raise ApiError(failure.status, failure.error_type, tr(failure.message, failure.message_en), code=failure.code)
     except BaseException:
         # Client parti, arrêt du serveur… : la réserve ne doit pas rester bloquée.
         await billing.release(session_factory, job_id)

@@ -169,3 +169,6 @@ td.mono { white-space: nowrap; }
 @media (max-width: 480px) {
   .auth-card { padding: 24px 20px; }
 }
+
+/* Haut de la carte de connexion : marque et choix de la langue */
+.auth-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }

@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.i18n import tr
 from app.deps import get_current_user, get_db, require_role
 from app.errors import ApiError
 from app.models import Balance, User
@@ -68,7 +69,7 @@ async def list_ledger(
     before = None
     if cursor is not None:
         if not cursor.isdigit():
-            raise ApiError(400, "invalid_request_error", "Curseur invalide.", param="cursor")
+            raise ApiError(400, "invalid_request_error", tr("Curseur invalide.", "Invalid cursor."), param="cursor")
         before = int(cursor)
     rows = (
         await db.execute(
@@ -103,10 +104,10 @@ async def get_usage(
 ) -> list[UsageRow]:
     """Consommation par jour (UTC) et par modèle, tâches réussies seulement, bornes incluses."""
     if to < from_:
-        raise ApiError(400, "invalid_request_error", "« to » doit suivre « from ».", param="to")
+        raise ApiError(400, "invalid_request_error", tr("« to » doit suivre « from ».", "\"to\" must come after \"from\"."), param="to")
     if (to - from_).days >= MAX_USAGE_DAYS:
         raise ApiError(
-            400, "invalid_request_error", f"Période limitée à {MAX_USAGE_DAYS} jours.", param="from"
+            400, "invalid_request_error", tr(f"Période limitée à {MAX_USAGE_DAYS} jours.", f"Period limited to {MAX_USAGE_DAYS} days."), param="from"
         )
     start = datetime(from_.year, from_.month, from_.day, tzinfo=timezone.utc)
     end = datetime(to.year, to.month, to.day, tzinfo=timezone.utc) + timedelta(days=1)

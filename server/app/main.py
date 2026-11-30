@@ -16,6 +16,7 @@ from app.agent_hub import AgentHub
 from app.config import get_settings
 from app.dispatch import Dispatcher
 from app.errors import install_error_handlers
+from app.i18n import LanguageMiddleware
 from app.routers import account, agent, agent_ws, api_keys, auth, inference, machines
 
 
@@ -50,6 +51,7 @@ app = FastAPI(
     openapi_url=None,
 )
 install_error_handlers(app)
+app.add_middleware(LanguageMiddleware)
 app.include_router(auth.router)
 app.include_router(api_keys.router)
 app.include_router(account.router)

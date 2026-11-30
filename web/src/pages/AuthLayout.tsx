@@ -1,14 +1,18 @@
 import type { ReactNode } from "react";
 
+import { LanguageSwitch } from "../i18n";
 import { Link } from "../router";
 
 export function AuthLayout({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
   return (
     <div className="auth-page">
       <main className="auth-card">
-        <Link to="/" className="brand">
-          Maillon
-        </Link>
+        <div className="auth-top">
+          <Link to="/" className="brand">
+            Maillon
+          </Link>
+          <LanguageSwitch className="link-button" />
+        </div>
         <h1>{title}</h1>
         <p className="muted">{lead}</p>
         {children}

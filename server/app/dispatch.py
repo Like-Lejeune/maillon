@@ -57,8 +57,10 @@ class JobFailed(Exception):
         message: str,
         retryable: bool = False,
         reassign: bool = False,
+        message_en: str | None = None,
     ) -> None:
         super().__init__(message)
+        self.message_en = message_en or message
         self.status = status
         self.error_type = error_type
         self.code = code
@@ -113,6 +115,7 @@ class Dispatcher:
                 "no_capacity",
                 "Aucune machine disponible pour ce modèle en ce moment. Réessayez dans quelques instants.",
                 retryable=True,
+                message_en="No machine is available for this model right now. Try again in a moment.",
             )
         status = "expired" if last_failure.code == "timeout" else "failed"
         await self._finish_job(job_id, status, last_failure.code, last_failure.message)
@@ -148,7 +151,7 @@ class Dispatcher:
                     await self._hub.send(machine_id, _message("job.cancel", {"job_id": str(job_id), "reason": "no_ack"}))
                     raise JobFailed(
                         502, "server_error", "agent_unresponsive", "La machine n'a pas répondu. Réessayez.",
-                        retryable=True, reassign=True,
+                        retryable=True, reassign=True, message_en="The machine did not respond. Please retry.",
                     )
             try:
                 return await asyncio.wait_for(asyncio.shield(running.result), self._settings.job_timeout_seconds)
@@ -156,7 +159,10 @@ class Dispatcher:
                 # Pas de nouvel essai : le délai est déjà consommé, le client attend depuis trop longtemps.
                 await self._fail_attempt(running, job_id, "timed_out", "Délai d'exécution dépassé.")
                 await self._hub.send(machine_id, _message("job.cancel", {"job_id": str(job_id), "reason": "timeout"}))
-                raise JobFailed(504, "server_error", "timeout", "La génération a dépassé le délai autorisé.", retryable=True)
+                raise JobFailed(
+                    504, "server_error", "timeout", "La génération a dépassé le délai autorisé.", retryable=True,
+                    message_en="Generation exceeded the allowed time.",
+                )
         finally:
             if self._running.get(job_id) is running:
                 del self._running[job_id]
@@ -228,11 +234,14 @@ class Dispatcher:
         running.accepted.set()
         if code == "invalid_request":
             # La requête elle-même est en cause : une autre machine échouerait de même.
-            failure = JobFailed(400, "invalid_request_error", code, f"Requête refusée par le moteur : {message}")
+            failure = JobFailed(
+                400, "invalid_request_error", code, f"Requête refusée par le moteur : {message}",
+                message_en=f"Request rejected by the engine: {message}",
+            )
         else:
             failure = JobFailed(
                 502, "server_error", code, "La machine n'a pas pu traiter la requête. Réessayez.",
-                retryable=True, reassign=True,
+                retryable=True, reassign=True, message_en="The machine could not process the request. Please retry.",
             )
         running.result.set_exception(failure)
 
@@ -361,7 +370,7 @@ class Dispatcher:
     def _lost() -> JobFailed:
         return JobFailed(
             503, "no_capacity", "machine_lost", "La machine s'est déconnectée. Réessayez.",
-            retryable=True, reassign=True,
+            retryable=True, reassign=True, message_en="The machine disconnected. Please retry.",
         )
 
     async def _notify_capacity(self) -> None:

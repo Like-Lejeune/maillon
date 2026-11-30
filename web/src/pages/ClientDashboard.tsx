@@ -9,15 +9,7 @@ import {
   formatSignedCredits,
   isoDay,
 } from "../format";
-
-const LEDGER_LABELS: Record<LedgerEntry["type"], string> = {
-  topup: "Recharge",
-  job_debit: "Consommation",
-  provider_earning: "Gain",
-  commission: "Commission",
-  payout: "Paiement",
-  adjustment: "Ajustement",
-};
+import { useI18n, type MessageKey } from "../i18n";
 
 // Adresse publique de l'API pour l'exemple d'appel : en production l'API a son
 // propre domaine (VITE_API_PUBLIC_URL), en préproduction c'est le même que l'interface.
@@ -39,6 +31,7 @@ export function ClientDashboard() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [keys, setKeys] = useState<ApiKey[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const { t } = useI18n();
 
   const loadKeys = useCallback(async () => {
     setKeys(await api.apiKeys.list());
@@ -51,7 +44,7 @@ export function ClientDashboard() {
         setOverview({ balance, usage, ledger: ledger.data });
         setKeys(apiKeys);
       })
-      .catch((error) => setLoadError(error instanceof ApiError ? error.message : "Chargement impossible."));
+      .catch((error) => setLoadError(error instanceof ApiError ? error.message : t("dash.loadFailed")));
   }, []);
 
   if (loadError) {
@@ -64,7 +57,7 @@ export function ClientDashboard() {
   if (!overview || !keys) {
     return (
       <p className="muted" role="status">
-        Chargement du tableau de bord…
+        {t("dash.loading")}
       </p>
     );
   }
@@ -76,16 +69,16 @@ export function ClientDashboard() {
     <>
       <div className="stats">
         <Stat
-          label="Solde disponible"
-          value={`${formatCredits(overview.balance.available - (overview.balance.reserved ?? 0))} crédits`}
+          label={t("dash.balance")}
+          value={t("dash.credits", { amount: formatCredits(overview.balance.available - (overview.balance.reserved ?? 0)) })}
           sub={
             overview.balance.reserved
-              ? `dont ${formatCredits(overview.balance.reserved)} bloqués par des requêtes en cours`
-              : "Recharge sur demande auprès de l'équipe"
+              ? t("dash.reserved", { amount: formatCredits(overview.balance.reserved) })
+              : t("dash.topupHint")
           }
         />
-        <Stat label="Requêtes, 7 derniers jours" value={formatInteger(requests)} sub="Toutes clés confondues" />
-        <Stat label="Tokens, 7 derniers jours" value={formatCompact(tokens)} sub="Entrée et sortie" />
+        <Stat label={t("dash.requests")} value={formatInteger(requests)} sub={t("dash.allKeys")} />
+        <Stat label={t("dash.tokens")} value={formatCompact(tokens)} sub={t("dash.inOut")} />
       </div>
       <ApiKeysPanel keys={keys} onChange={loadKeys} />
       <FirstCallPanel />
@@ -112,6 +105,7 @@ function ApiKeysPanel({ keys, onChange }: { keys: ApiKey[]; onChange: () => Prom
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreatedApiKey | null>(null);
   const nameInput = useRef<HTMLInputElement>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     if (creating) nameInput.current?.focus();
@@ -120,7 +114,7 @@ function ApiKeysPanel({ keys, onChange }: { keys: ApiKey[]; onChange: () => Prom
   async function onCreate(event: FormEvent) {
     event.preventDefault();
     if (!name.trim()) {
-      setError("Donnez un nom à la clé, par exemple « Production ».");
+      setError(t("keys.nameMissing"));
       return;
     }
     setBusy(true);
@@ -132,7 +126,7 @@ function ApiKeysPanel({ keys, onChange }: { keys: ApiKey[]; onChange: () => Prom
       setName("");
       await onChange();
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : "Création impossible, réessayez.");
+      setError(caught instanceof ApiError ? caught.message : t("keys.createFailed"));
     } finally {
       setBusy(false);
     }
@@ -141,10 +135,10 @@ function ApiKeysPanel({ keys, onChange }: { keys: ApiKey[]; onChange: () => Prom
   return (
     <section className="panel flush" aria-labelledby="keys-title">
       <div className="panel-head">
-        <h2 id="keys-title">Clés API</h2>
+        <h2 id="keys-title">{t("keys.title")}</h2>
         {!creating && (
           <button type="button" className="button primary small" onClick={() => setCreating(true)}>
-            Créer une clé
+            {t("keys.create")}
           </button>
         )}
       </div>
@@ -154,7 +148,7 @@ function ApiKeysPanel({ keys, onChange }: { keys: ApiKey[]; onChange: () => Prom
       {creating && (
         <form className="inline-form" onSubmit={onCreate} noValidate>
           <div className="field grow">
-            <label htmlFor="key-name">Nom de la clé</label>
+            <label htmlFor="key-name">{t("keys.name")}</label>
             <input
               id="key-name"
               ref={nameInput}
@@ -173,7 +167,7 @@ function ApiKeysPanel({ keys, onChange }: { keys: ApiKey[]; onChange: () => Prom
           </div>
           <div className="inline-actions">
             <button type="submit" className="button primary" disabled={busy}>
-              {busy ? "Création…" : "Créer"}
+              {busy ? t("keys.creating") : t("keys.createShort")}
             </button>
             <button
               type="button"
@@ -183,25 +177,25 @@ function ApiKeysPanel({ keys, onChange }: { keys: ApiKey[]; onChange: () => Prom
                 setError(null);
               }}
             >
-              Annuler
+              {t("keys.cancel")}
             </button>
           </div>
         </form>
       )}
 
       {keys.length === 0 ? (
-        <p className="empty">Aucune clé pour l'instant. Créez-en une pour appeler l'API.</p>
+        <p className="empty">{t("keys.empty")}</p>
       ) : (
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th scope="col">Nom</th>
-                <th scope="col">Préfixe</th>
-                <th scope="col">Dernière utilisation</th>
-                <th scope="col">Limite par minute</th>
+                <th scope="col">{t("keys.colName")}</th>
+                <th scope="col">{t("keys.colPrefix")}</th>
+                <th scope="col">{t("keys.colLastUsed")}</th>
+                <th scope="col">{t("keys.colLimit")}</th>
                 <th scope="col">
-                  <span className="sr-only">Action</span>
+                  <span className="sr-only">{t("keys.colAction")}</span>
                 </th>
               </tr>
             </thead>
@@ -220,6 +214,7 @@ function ApiKeysPanel({ keys, onChange }: { keys: ApiKey[]; onChange: () => Prom
 function NewKeyNotice({ created, onDone }: { created: CreatedApiKey; onDone: () => void }) {
   const [copied, setCopied] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const { t } = useI18n();
 
   async function copy() {
     try {
@@ -234,19 +229,19 @@ function NewKeyNotice({ created, onDone }: { created: CreatedApiKey; onDone: () 
   return (
     <div className="notice" role="status">
       <p>
-        <strong>Clé « {created.name} » créée.</strong> Copiez-la maintenant : elle ne sera plus jamais affichée.
+        <strong>{t("keys.created", { name: created.name })}</strong> {t("keys.copyNow")}
       </p>
       <div className="copy-row">
         <label htmlFor="new-key" className="sr-only">
-          Clé API
+          {t("keys.key")}
         </label>
         <input id="new-key" ref={input} className="mono" readOnly value={created.key} onFocus={(e) => e.target.select()} />
         <button type="button" className="button" onClick={copy}>
-          {copied ? "Copiée" : "Copier"}
+          {copied ? t("keys.copied") : t("keys.copy")}
         </button>
       </div>
       <button type="button" className="link-button" onClick={onDone}>
-        J'ai copié la clé
+        {t("keys.done")}
       </button>
     </div>
   );
@@ -257,6 +252,7 @@ function KeyRow({ apiKey, onRevoked }: { apiKey: ApiKey; onRevoked: () => Promis
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const revoked = apiKey.revoked_at !== null;
+  const { t } = useI18n();
 
   async function revoke() {
     setBusy(true);
@@ -265,7 +261,7 @@ function KeyRow({ apiKey, onRevoked }: { apiKey: ApiKey; onRevoked: () => Promis
       await api.apiKeys.revoke(apiKey.id);
       await onRevoked();
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : "Révocation impossible.");
+      setError(caught instanceof ApiError ? caught.message : t("keys.revokeFailed"));
       setBusy(false);
     }
   }
@@ -276,24 +272,24 @@ function KeyRow({ apiKey, onRevoked }: { apiKey: ApiKey; onRevoked: () => Promis
       <td className="mono">{apiKey.key_prefix}…</td>
       <td>
         {revoked
-          ? `Révoquée le ${formatDateTime(apiKey.revoked_at!)}`
+          ? t("keys.revokedOn", { date: formatDateTime(apiKey.revoked_at!) })
           : apiKey.last_used_at
             ? formatDateTime(apiKey.last_used_at)
-            : "Jamais utilisée"}
+            : t("keys.neverUsed")}
       </td>
       <td>{revoked ? "—" : apiKey.rate_limit_per_min}</td>
       <td className="actions">
         {revoked ? (
-          <span className="pill off">Révoquée</span>
+          <span className="pill off">{t("keys.revoked")}</span>
         ) : confirming ? (
           <span className="confirm">
-            <span className="confirm-text">Les appels avec cette clé seront refusés immédiatement.</span>
+            <span className="confirm-text">{t("keys.revokeWarning")}</span>
             <span className="confirm-buttons">
               <button type="button" className="button danger small" onClick={revoke} disabled={busy}>
-                {busy ? "Révocation…" : "Confirmer"}
+                {busy ? t("keys.revoking") : t("keys.confirm")}
               </button>
               <button type="button" className="button small" onClick={() => setConfirming(false)} disabled={busy}>
-                Annuler
+                {t("keys.cancel")}
               </button>
             </span>
           </span>
@@ -302,9 +298,9 @@ function KeyRow({ apiKey, onRevoked }: { apiKey: ApiKey; onRevoked: () => Promis
             type="button"
             className="button small"
             onClick={() => setConfirming(true)}
-            aria-label={`Révoquer la clé ${apiKey.name}`}
+            aria-label={t("keys.revokeLabel", { name: apiKey.name })}
           >
-            Révoquer
+            {t("keys.revoke")}
           </button>
         )}
         {error && <p className="field-error">{error}</p>}
@@ -315,17 +311,15 @@ function KeyRow({ apiKey, onRevoked }: { apiKey: ApiKey; onRevoked: () => Promis
 
 // --------------------------------------------------------------- premier appel
 function FirstCallPanel() {
+  const { t } = useI18n();
   const snippet = `curl ${API_PUBLIC_URL}/v1/chat/completions \\
   -H "Authorization: Bearer mk_live_..." \\
   -H "Content-Type: application/json" \\
-  -d '{"model": "<nom du modèle>", "messages": [{"role": "user", "content": "Bonjour"}]}'`;
+  -d '{"model": "${t("first.model")}", "messages": [{"role": "user", "content": "${t("first.hello")}"}]}'`;
   return (
     <section className="panel" aria-labelledby="first-call-title">
-      <h2 id="first-call-title">Premier appel</h2>
-      <p className="muted">
-        L'API suit le format OpenAI : un code existant fonctionne en changeant l'adresse et la clé. La génération de
-        réponses ouvre le 1er décembre.
-      </p>
+      <h2 id="first-call-title">{t("first.title")}</h2>
+      <p className="muted">{t("first.text")}</p>
       <pre className="code">{snippet}</pre>
     </section>
   );
@@ -333,26 +327,27 @@ function FirstCallPanel() {
 
 // ---------------------------------------------------------------- mouvements
 function LedgerPanel({ entries }: { entries: LedgerEntry[] }) {
+  const { t } = useI18n();
   return (
     <section className="panel flush" aria-labelledby="ledger-title">
       <div className="panel-head">
-        <h2 id="ledger-title">Derniers mouvements</h2>
+        <h2 id="ledger-title">{t("ledger.title")}</h2>
       </div>
       {entries.length === 0 ? (
-        <p className="empty">Aucun mouvement pour l'instant. Votre première recharge apparaîtra ici.</p>
+        <p className="empty">{t("ledger.empty")}</p>
       ) : (
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Type</th>
-                <th scope="col">Détail</th>
+                <th scope="col">{t("ledger.date")}</th>
+                <th scope="col">{t("ledger.type")}</th>
+                <th scope="col">{t("ledger.detail")}</th>
                 <th scope="col" className="num">
-                  Montant
+                  {t("ledger.amount")}
                 </th>
                 <th scope="col" className="num">
-                  Solde après
+                  {t("ledger.after")}
                 </th>
               </tr>
             </thead>
@@ -360,7 +355,7 @@ function LedgerPanel({ entries }: { entries: LedgerEntry[] }) {
               {entries.map((entry) => (
                 <tr key={entry.id}>
                   <td>{formatDateTime(entry.created_at)}</td>
-                  <td>{LEDGER_LABELS[entry.type] ?? entry.type}</td>
+                  <td>{t(`ledger.${entry.type}` as MessageKey)}</td>
                   <td>{entry.note ?? "—"}</td>
                   <td className="num">{formatSignedCredits(entry.amount)}</td>
                   <td className="num">{formatCredits(entry.balance_after)}</td>

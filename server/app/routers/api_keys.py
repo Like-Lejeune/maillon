@@ -7,6 +7,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.i18n import tr
 from app.deps import get_db, require_role
 from app.errors import ApiError
 from app.models import ApiKey, User
@@ -44,7 +45,10 @@ async def create_api_key(
         raise ApiError(
             409,
             "invalid_request_error",
-            f"Limite de {MAX_ACTIVE_KEYS} clés actives atteinte : révoquez-en une d'abord.",
+            tr(
+                f"Limite de {MAX_ACTIVE_KEYS} clés actives atteinte : révoquez-en une d'abord.",
+                f"Limit of {MAX_ACTIVE_KEYS} active keys reached: revoke one first.",
+            ),
             code="too_many_keys",
         )
     # Une collision de préfixe est très improbable ; on réessaie au cas où.
@@ -61,7 +65,7 @@ async def create_api_key(
             continue
         await db.refresh(api_key)
         return ApiKeyCreated(**ApiKeyOut.model_validate(api_key).model_dump(), key=key)
-    raise ApiError(500, "server_error", "Impossible de créer la clé, réessayez.")
+    raise ApiError(500, "server_error", tr("Impossible de créer la clé, réessayez.", "Could not create the key, please retry."))
 
 
 @router.delete("/{key_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -73,7 +77,7 @@ async def revoke_api_key(
     api_key = await db.get(ApiKey, key_id)
     # La clé d'un autre compte répond comme une clé inexistante.
     if api_key is None or api_key.user_id != user.id:
-        raise ApiError(404, "not_found_error", "Clé introuvable.")
+        raise ApiError(404, "not_found_error", tr("Clé introuvable.", "Key not found."))
     if api_key.revoked_at is None:
         await db.execute(
             update(ApiKey).where(ApiKey.id == key_id).values(revoked_at=func.now())

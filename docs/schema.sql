@@ -1,5 +1,5 @@
 -- Maillon — schéma de base de données (PostgreSQL 15+)
--- État après la migration 0003. Les migrations (server/migrations) font foi.
+-- État après la migration 0004. Les migrations (server/migrations) font foi.
 -- Indépendant du framework : sert de référence aux migrations Laravel ou FastAPI.
 --
 -- Conventions
@@ -160,6 +160,7 @@ CREATE TABLE jobs (
     completion_tokens integer,
     compute_ms        integer,             -- durée mesurée par le serveur
     cost              bigint,              -- micro-crédits débités au client
+    reserved          bigint NOT NULL DEFAULT 0,  -- bloqué pendant la tâche, 0 ensuite
     control_passed    boolean,             -- renseigné pour les tâches de contrôle
     error_code        text,
     error_message     text,
@@ -229,6 +230,8 @@ CREATE TABLE balances (
     available  bigint NOT NULL DEFAULT 0 CHECK (available >= 0),
     -- Gains en attente de vérification avant de devenir retirables.
     pending    bigint NOT NULL DEFAULT 0 CHECK (pending >= 0),
+    -- Bloqué par les requêtes en cours (réserve du pire cas, voir app/billing.py).
+    reserved   bigint NOT NULL DEFAULT 0 CHECK (reserved >= 0),
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 

@@ -59,6 +59,7 @@ class Balance(Base):
     )
     available: Mapped[int] = mapped_column(BigInteger, server_default="0")
     pending: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    reserved: Mapped[int] = mapped_column(BigInteger, server_default="0")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

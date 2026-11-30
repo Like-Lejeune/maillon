@@ -19,7 +19,7 @@ async def register(client, email: str, role: str = "client") -> tuple[str, str]:
 
 async def test_balance_starts_at_zero(client):
     token, _ = await register(client, "c@exemple.com")
-    assert (await client.get("/api/balance", headers=bearer(token))).json() == {"available": 0, "pending": 0}
+    assert (await client.get("/api/balance", headers=bearer(token))).json() == {"available": 0, "pending": 0, "reserved": 0}
 
 
 async def test_balance_reflects_the_stored_amounts(client, running_app):

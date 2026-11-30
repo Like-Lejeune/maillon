@@ -75,7 +75,15 @@ export function ClientDashboard() {
   return (
     <>
       <div className="stats">
-        <Stat label="Solde disponible" value={`${formatCredits(overview.balance.available)} crédits`} sub="Recharge sur demande auprès de l'équipe" />
+        <Stat
+          label="Solde disponible"
+          value={`${formatCredits(overview.balance.available - (overview.balance.reserved ?? 0))} crédits`}
+          sub={
+            overview.balance.reserved
+              ? `dont ${formatCredits(overview.balance.reserved)} bloqués par des requêtes en cours`
+              : "Recharge sur demande auprès de l'équipe"
+          }
+        />
         <Stat label="Requêtes, 7 derniers jours" value={formatInteger(requests)} sub="Toutes clés confondues" />
         <Stat label="Tokens, 7 derniers jours" value={formatCompact(tokens)} sub="Entrée et sortie" />
       </div>

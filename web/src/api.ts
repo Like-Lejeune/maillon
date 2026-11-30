@@ -89,6 +89,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export interface Balance {
   available: number;
   pending: number;
+  reserved: number;
 }
 
 export interface ApiKey {

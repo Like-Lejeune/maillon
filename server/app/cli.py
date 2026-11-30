@@ -23,6 +23,10 @@ Un modèle léger, utilisable aussi sur les machines sans GPU :
 nécessaire dans ce cas (en Mio), un peu plus que la taille du fichier.
 
 Les prix sont en micro-crédits par million de tokens.
+
+Créditer un compte après un paiement reçu (mobile money, virement), en crédits :
+
+    python -m app.cli topup client@exemple.com 25 --note "MoMo réf. 123456"
 """
 
 import argparse
@@ -106,6 +110,38 @@ async def _add_model(args: argparse.Namespace) -> int:
         await engine.dispose()
 
 
+async def _topup(args: argparse.Namespace) -> int:
+    from decimal import Decimal, InvalidOperation
+
+    from app import billing
+
+    try:
+        micro = int(Decimal(args.credits) * 1_000_000)
+    except InvalidOperation:
+        print("Montant invalide.", file=sys.stderr)
+        return 1
+    if micro <= 0:
+        print("Le montant doit être positif.", file=sys.stderr)
+        return 1
+    engine = create_async_engine(get_settings().database_url)
+    try:
+        async with engine.connect() as connection:
+            user_id = (
+                await connection.execute(
+                    text("SELECT id FROM users WHERE email = :e"), {"e": args.email.strip().lower()}
+                )
+            ).scalar_one_or_none()
+            if user_id is None:
+                print(f"Aucun compte pour {args.email}.", file=sys.stderr)
+                return 1
+            after = await billing.topup(connection, user_id, micro, args.note)
+            await connection.commit()
+        print(f"{args.credits} crédit(s) ajouté(s). Solde : {after / 1_000_000:g} crédit(s).")
+        return 0
+    finally:
+        await engine.dispose()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -124,8 +160,14 @@ def main() -> int:
     model.add_argument("--context", type=int, default=8192)
     model.add_argument("--price-input", type=int, required=True)
     model.add_argument("--price-output", type=int, required=True)
+    top = commands.add_parser("topup", help="Créditer un compte (paiement reçu hors plateforme)")
+    top.add_argument("email")
+    top.add_argument("credits", help="Montant en crédits, ex. 25 ou 2.5")
+    top.add_argument("--note", default=None, help="Référence du paiement")
     args = parser.parse_args()
 
+    if args.command == "topup":
+        return asyncio.run(_topup(args))
     if args.command == "add-model":
         return asyncio.run(_add_model(args))
 

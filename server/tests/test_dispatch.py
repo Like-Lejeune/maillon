@@ -23,25 +23,38 @@ def bearer(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
-async def add_model(running_app, slug="modele-test", min_vram=7000, cpu_ok=False, min_ram=0):
+async def add_model(running_app, slug="modele-test", min_vram=7000, cpu_ok=False, min_ram=0, price_in=100, price_out=200):
     async with running_app.state.engine.begin() as c:
         await c.execute(
             text(
                 "INSERT INTO models (slug, display_name, min_vram_mb, cpu_ok, min_ram_mb, context_length, "
                 "file_url, file_sha256, file_size_bytes, price_input_per_mtok, price_output_per_mtok) "
-                "VALUES (:s, 'Test', :v, :cpu, :ram, 8192, 'https://exemple.com/m.gguf', :sha, 1000, 100, 200)"
+                "VALUES (:s, 'Test', :v, :cpu, :ram, 8192, 'https://exemple.com/m.gguf', :sha, 1000, :pin, :pout)"
             ),
-            {"s": slug, "v": min_vram, "cpu": cpu_ok, "ram": min_ram, "sha": SHA},
+            {"s": slug, "v": min_vram, "cpu": cpu_ok, "ram": min_ram, "sha": SHA, "pin": price_in, "pout": price_out},
         )
 
 
-async def client_key(client) -> str:
-    session = (
+CLIENT_CREDITS = 100_000_000  # 100 crédits : large pour les tests
+
+
+async def client_key(client, credits: int = CLIENT_CREDITS, email: str = "c@exemple.com") -> str:
+    """Compte client avec une clé d'API et, par défaut, un solde suffisant."""
+    registered = (
         await client.post(
             "/api/auth/register",
-            json={"email": "c@exemple.com", "password": "motdepasse-solide-1", "name": "C", "role": "client"},
+            json={"email": email, "password": "motdepasse-solide-1", "name": "C", "role": "client"},
         )
-    ).json()["token"]
+    ).json()
+    session = registered["token"]
+    if credits:
+        from app import billing
+        from app.main import app
+
+        async with app.state.session_factory() as db:
+            user_id = (await db.execute(text("SELECT id FROM users WHERE email = :e"), {"e": email})).scalar_one()
+            await billing.topup(db, user_id, credits, "tests")
+            await db.commit()
     return (await client.post("/api/api-keys", json={"name": "k"}, headers=bearer(session))).json()["key"]
 
 

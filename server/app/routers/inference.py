@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import billing
 from app.deps import get_api_key_user, get_db
 from app.dispatch import JobFailed
 from app.errors import ApiError
@@ -102,6 +103,11 @@ async def create_chat_completion(
 
     forwarded = payload.model_dump(exclude_none=True, exclude={"stream"})
     forwarded["stream"] = False
+    # Sortie bornée : c'est ce qui permet de réserver le pire cas.
+    forwarded["max_tokens"] = min(payload.max_tokens or billing.DEFAULT_MAX_TOKENS, model.context_length)
+    hold = billing.reserve_amount(
+        forwarded["messages"], forwarded["max_tokens"], model.price_input_per_mtok, model.price_output_per_mtok
+    )
     job_id = (
         await db.execute(
             text(
@@ -112,12 +118,38 @@ async def create_chat_completion(
         )
     ).scalar_one()
     await db.commit()
+    try:
+        await billing.reserve(db, user.id, job_id, hold)
+    except billing.InsufficientCredits as short:
+        await db.execute(
+            text(
+                "UPDATE jobs SET status = 'failed', error_code = 'insufficient_credits', finished_at = now() "
+                "WHERE id = :job"
+            ),
+            {"job": job_id},
+        )
+        await db.commit()
+        raise ApiError(
+            402,
+            "insufficient_credits",
+            f"Crédits insuffisants : cette requête peut coûter jusqu'à {_credits(short.needed)} crédit(s), "
+            f"il en reste {_credits(short.spendable)} de disponible(s). Rechargez votre compte "
+            "ou baissez max_tokens.",
+            code="insufficient_credits",
+        )
 
     dispatcher = request.app.state.dispatcher
+    session_factory = request.app.state.session_factory
     try:
         outcome = await dispatcher.run(job_id, model.slug, forwarded)
     except JobFailed as failure:
+        await billing.release(session_factory, job_id)
         raise ApiError(failure.status, failure.error_type, failure.message, code=failure.code)
+    except BaseException:
+        # Client parti, arrêt du serveur… : la réserve ne doit pas rester bloquée.
+        await billing.release(session_factory, job_id)
+        raise
+    await billing.settle(session_factory, job_id)
 
     return {
         "id": f"chatcmpl-{job_id.hex}",
@@ -137,3 +169,7 @@ async def create_chat_completion(
             "total_tokens": outcome.prompt_tokens + outcome.completion_tokens,
         },
     }
+
+
+def _credits(micro: int) -> str:
+    return f"{micro / 1_000_000:.6f}".rstrip("0").rstrip(".")

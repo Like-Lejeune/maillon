@@ -870,6 +870,12 @@ components:
       properties:
         available: { type: integer, description: Micro-crédits utilisables ou retirables. }
         pending: { type: integer, description: Gains fournisseur en attente de vérification. }
+        reserved:
+          type: integer
+          description: >-
+            Micro-crédits bloqués par les requêtes en cours. Chaque requête bloque
+            son pire cas (entrée estimée largement, max_tokens en sortie, 1024 par
+            défaut) puis ne débite que son coût réel. Dépensable : available - reserved.
     LedgerEntry:
       type: object
       required: [id, type, amount, balance_after, created_at]

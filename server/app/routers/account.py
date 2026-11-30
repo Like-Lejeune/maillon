@@ -19,6 +19,8 @@ MAX_USAGE_DAYS = 366
 class BalanceOut(BaseModel):
     available: int
     pending: int
+    # Bloqué par les requêtes en cours ; le client peut dépenser available - reserved.
+    reserved: int = 0
 
 
 class LedgerEntryOut(BaseModel):
@@ -52,8 +54,8 @@ async def get_balance(
 ) -> BalanceOut:
     balance = await db.get(Balance, user.id)
     if balance is None:
-        return BalanceOut(available=0, pending=0)
-    return BalanceOut(available=balance.available, pending=balance.pending)
+        return BalanceOut(available=0, pending=0, reserved=0)
+    return BalanceOut(available=balance.available, pending=balance.pending, reserved=balance.reserved)
 
 
 @router.get("/ledger", response_model=LedgerPage)

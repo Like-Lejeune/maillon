@@ -94,7 +94,8 @@ class MachineOut(BaseModel):
     id: uuid.UUID
     name: str
     status: Literal["pending", "online", "offline", "suspended"]
-    tier: Literal["A", "B", "C"] | None
+    tier: Literal["A", "B", "C", "CPU"] | None
+    accepting: bool = True
     hardware: Hardware | None
     agent_version: str | None
     benchmark_tokens_per_sec: float | None
@@ -122,6 +123,7 @@ class MachineOut(BaseModel):
             name=machine.name,
             status=machine.status,
             tier=machine.tier,
+            accepting=machine.accepting if machine.accepting is not None else True,
             hardware=hardware,
             agent_version=machine.agent_version,
             benchmark_tokens_per_sec=(
@@ -154,6 +156,6 @@ class EnrollResponse(BaseModel):
     machine_id: uuid.UUID
     agent_token: str
     websocket_url: str
-    tier: Literal["A", "B", "C"] | None
+    tier: Literal["A", "B", "C", "CPU"] | None
     eligible: bool
     ineligibility_reason: str | None

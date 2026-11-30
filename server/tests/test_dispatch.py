@@ -23,15 +23,15 @@ def bearer(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
-async def add_model(running_app, slug="modele-test", min_vram=7000):
+async def add_model(running_app, slug="modele-test", min_vram=7000, cpu_ok=False, min_ram=0):
     async with running_app.state.engine.begin() as c:
         await c.execute(
             text(
-                "INSERT INTO models (slug, display_name, min_vram_mb, context_length, file_url, file_sha256, "
-                "file_size_bytes, price_input_per_mtok, price_output_per_mtok) "
-                "VALUES (:s, 'Test', :v, 8192, 'https://exemple.com/m.gguf', :sha, 1000, 100, 200)"
+                "INSERT INTO models (slug, display_name, min_vram_mb, cpu_ok, min_ram_mb, context_length, "
+                "file_url, file_sha256, file_size_bytes, price_input_per_mtok, price_output_per_mtok) "
+                "VALUES (:s, 'Test', :v, :cpu, :ram, 8192, 'https://exemple.com/m.gguf', :sha, 1000, 100, 200)"
             ),
-            {"s": slug, "v": min_vram, "sha": SHA},
+            {"s": slug, "v": min_vram, "cpu": cpu_ok, "ram": min_ram, "sha": SHA},
         )
 
 
@@ -112,9 +112,10 @@ async def answer(agent, job, delay=0.05):
 
 
 @asynccontextmanager
-async def fake_agent(live_server, token, behaviour=answer, cached=("modele-test",), hardware=HARDWARE):
+async def fake_agent(live_server, token, behaviour=answer, cached=("modele-test",), hardware=HARDWARE, accepting=True):
     async with connect(f"ws://{live_server}/agent/ws", additional_headers=bearer(token)) as ws:
-        await ws.send(json.dumps({"type": "hello", "data": {"agent_version": "0.3.0", "hardware": hardware, "cached_models": list(cached)}}))
+        hello = {"agent_version": "0.3.0", "hardware": hardware, "cached_models": list(cached), "accepting": accepting}
+        await ws.send(json.dumps({"type": "hello", "data": hello}))
         assert json.loads(await ws.recv())["type"] == "welcome"
         agent = FakeAgent(ws, behaviour)
         task = asyncio.create_task(agent.loop())

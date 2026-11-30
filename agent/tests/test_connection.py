@@ -92,7 +92,8 @@ async def test_hello_carries_token_hardware_and_heartbeats_follow(tmp_path):
     assert hello["data"]["cached_models"] == ["llama-3-8b"]
     beats = received[1:]
     assert all(m["type"] == "heartbeat" for m in beats)
-    assert beats[0]["data"] == {"busy": False, "job_id": None, "gpu_util": 12.5, "vram_free_mb": 9000}
+    assert beats[0]["data"] == {"busy": False, "accepting": True, "job_id": None, "gpu_util": 12.5, "vram_free_mb": 9000}
+    assert hello["data"]["accepting"] is True
 
 
 async def test_reconnects_after_the_server_drops_the_connection(tmp_path):

@@ -34,7 +34,7 @@ from app.config import get_settings
 from app.models import Machine
 from app.schemas import Hardware
 from app.security import AGENT_TOKEN_PREFIX, token_digest
-from app.tiers import compute_tier
+from app.tiers import ELIGIBLE_SQL, compute_tier
 
 router = APIRouter()
 logger = logging.getLogger("maillon.agents")
@@ -46,6 +46,7 @@ class HelloData(BaseModel):
     agent_version: str = Field(min_length=1, max_length=40)
     hardware: Hardware
     cached_models: list[str] = Field(default_factory=list, max_length=100)
+    accepting: bool = True
 
 
 class ModelCachedData(BaseModel):
@@ -55,6 +56,8 @@ class ModelCachedData(BaseModel):
 
 class HeartbeatData(BaseModel):
     busy: bool = False
+    # Faux hors des heures choisies par le propriétaire, ou quand il utilise sa machine.
+    accepting: bool = True
     job_id: uuid.UUID | None = None
     gpu_util: float | None = Field(default=None, ge=0, le=100)
     vram_free_mb: int | None = Field(default=None, ge=0)
@@ -155,8 +158,9 @@ async def agent_channel(websocket: WebSocket) -> None:
                 elif not greeted:
                     raise ValueError("hello attendu avant tout autre message")
                 elif kind == "heartbeat":
-                    HeartbeatData.model_validate(data or {})
-                    await _touch(session_factory, machine_id)
+                    beat = HeartbeatData.model_validate(data or {})
+                    if await _touch(session_factory, machine_id, beat.accepting):
+                        await dispatcher.on_capacity_changed()
                 elif kind == "job.accepted":
                     await dispatcher.on_accepted(machine_id, data or {})
                 elif kind == "job.result":
@@ -191,7 +195,7 @@ async def agent_channel(websocket: WebSocket) -> None:
 
 async def _on_hello(session_factory, machine_id: uuid.UUID, hello: HelloData) -> str | None:
     hw = hello.hardware
-    tier = compute_tier(hw.vram_mb, hw.ram_mb, hw.disk_free_gb)
+    tier = compute_tier(hw.vram_mb, hw.ram_mb, hw.disk_free_gb, hw.cpu_cores)
     async with session_factory() as db:
         await db.execute(
             update(Machine)
@@ -207,6 +211,7 @@ async def _on_hello(session_factory, machine_id: uuid.UUID, hello: HelloData) ->
                 ram_mb=hw.ram_mb,
                 disk_free_gb=hw.disk_free_gb,
                 tier=tier,
+                accepting=hello.accepting,
             )
         )
         # Modèles en cache annoncés par l'agent : seuls ceux du catalogue comptent.
@@ -227,10 +232,10 @@ async def _models_to_prepare(session_factory, machine_id: uuid.UUID) -> list[str
     async with session_factory() as db:
         rows = await db.execute(
             text(
-                """
+                f"""
                 SELECT md.slug FROM models md
                 JOIN machines m ON m.id = :m
-                WHERE md.is_active AND m.tier IS NOT NULL AND m.vram_mb >= md.min_vram_mb
+                WHERE md.is_active AND {ELIGIBLE_SQL}
                   AND NOT EXISTS (
                       SELECT 1 FROM machine_models mm WHERE mm.machine_id = m.id AND mm.model_id = md.id
                   )
@@ -270,11 +275,16 @@ async def _on_model_cached(session_factory, machine_id: uuid.UUID, cached: Model
         return inserted
 
 
-async def _touch(session_factory, machine_id: uuid.UUID) -> None:
+async def _touch(session_factory, machine_id: uuid.UUID, accepting: bool = True) -> bool:
+    """Note le signe de vie. Renvoie True si la machine vient de redevenir disponible."""
     async with session_factory() as db:
+        previous = (
+            await db.execute(select(Machine.accepting).where(Machine.id == machine_id))
+        ).scalar_one_or_none()
         await db.execute(
             update(Machine)
             .where(Machine.id == machine_id, Machine.status != "suspended")
-            .values(status="online", last_heartbeat_at=datetime.now(timezone.utc))
+            .values(status="online", last_heartbeat_at=datetime.now(timezone.utc), accepting=accepting)
         )
         await db.commit()
+    return accepting and previous is False

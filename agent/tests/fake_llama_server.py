@@ -28,7 +28,7 @@ if b"oom" in model.read_bytes()[:100]:
     print("ggml_cuda: out of memory", file=sys.stderr, flush=True)
     sys.exit(1)
 ready_at = time.monotonic() + float(os.environ.get("FAKE_LOAD_SECONDS", "0.3"))
-print(f"faux llama-server : {model.name} sur le port {args.port}, options {extra}", flush=True)
+print(f"faux llama-server : {model.name} sur le port {args.port}, ngl {args.ngl}, options {extra}", flush=True)
 
 
 class Handler(BaseHTTPRequestHandler):

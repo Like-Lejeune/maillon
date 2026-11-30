@@ -31,6 +31,7 @@ from datetime import datetime, timezone
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from app.tiers import ELIGIBLE_SQL
 from app.config import Settings
 
 logger = logging.getLogger("maillon.dispatch")
@@ -84,14 +85,14 @@ class Dispatcher:
         self._capacity = asyncio.Condition()
 
     # ------------------------------------------------------------ côté client
-    async def run(self, job_id: uuid.UUID, model_slug: str, min_vram_mb: int, request: dict) -> JobOutcome:
+    async def run(self, job_id: uuid.UUID, model_slug: str, request: dict) -> JobOutcome:
         loop = asyncio.get_running_loop()
         tried: list[uuid.UUID] = []
         last_failure: JobFailed | None = None
         for _ in range(self._settings.job_max_attempts):
             # Chaque essai dispose de sa propre attente d'une machine libre.
             deadline = loop.time() + self._settings.queue_wait_seconds
-            claim = await self._claim_until(job_id, model_slug, min_vram_mb, deadline, tried)
+            claim = await self._claim_until(job_id, model_slug, deadline, tried)
             if claim is None:
                 break
             machine_id, attempt_id = claim
@@ -246,10 +247,10 @@ class Dispatcher:
         await self._notify_capacity()
 
     # -------------------------------------------------------------- interne
-    async def _claim_until(self, job_id, model_slug, min_vram_mb, deadline, exclude) -> tuple[uuid.UUID, uuid.UUID] | None:
+    async def _claim_until(self, job_id, model_slug, deadline, exclude) -> tuple[uuid.UUID, uuid.UUID] | None:
         loop = asyncio.get_running_loop()
         while True:
-            claim = await self._claim(job_id, model_slug, min_vram_mb, exclude)
+            claim = await self._claim(job_id, model_slug, exclude)
             if claim is not None:
                 return claim
             remaining = deadline - loop.time()
@@ -261,7 +262,7 @@ class Dispatcher:
                 except asyncio.TimeoutError:
                     pass
 
-    async def _claim(self, job_id, model_slug, min_vram_mb, exclude) -> tuple[uuid.UUID, uuid.UUID] | None:
+    async def _claim(self, job_id, model_slug, exclude) -> tuple[uuid.UUID, uuid.UUID] | None:
         connected = [m for m in self._hub.connected_ids() if m not in exclude]
         if not connected:
             return None
@@ -269,23 +270,24 @@ class Dispatcher:
             machine_id = (
                 await db.execute(
                     text(
-                        """
+                        f"""
                         UPDATE machines SET current_job_id = :job
                         WHERE id = (
                             SELECT m.id FROM machines m
                             JOIN machine_models mm ON mm.machine_id = m.id
                             JOIN models md ON md.id = mm.model_id AND md.slug = :slug
-                            WHERE m.status = 'online' AND m.removed_at IS NULL AND m.tier IS NOT NULL
-                              AND m.current_job_id IS NULL AND m.vram_mb >= :min_vram
+                            WHERE m.status = 'online' AND m.removed_at IS NULL AND m.accepting
+                              AND m.current_job_id IS NULL AND {ELIGIBLE_SQL}
                               AND m.id = ANY(:connected)
-                            ORDER BY m.reliability_score DESC, random()
+                            -- Les machines GPU d'abord : elles répondent plus vite.
+                            ORDER BY (m.tier = 'CPU'), m.reliability_score DESC, random()
                             LIMIT 1
                             FOR UPDATE OF m SKIP LOCKED
                         )
                         RETURNING id
                         """
                     ),
-                    {"job": job_id, "slug": model_slug, "min_vram": min_vram_mb, "connected": connected},
+                    {"job": job_id, "slug": model_slug, "connected": connected},
                 )
             ).scalar_one_or_none()
             if machine_id is None:

@@ -12,7 +12,7 @@ from app.errors import ApiError
 from app.models import Machine, Model
 from app.schemas import EnrollRequest, EnrollResponse, MachineOut
 from app.security import ENROLLMENT_TOKEN_PREFIX, new_agent_token, token_digest
-from app.tiers import compute_tier, ineligibility_reason
+from app.tiers import can_serve, compute_tier, ineligibility_reason
 
 router = APIRouter(prefix="/agent", tags=["Agent"])
 
@@ -68,7 +68,7 @@ async def enroll(
     machine.cpu_cores = hw.cpu_cores
     machine.ram_mb = hw.ram_mb
     machine.disk_free_gb = hw.disk_free_gb
-    machine.tier = compute_tier(hw.vram_mb, hw.ram_mb, hw.disk_free_gb)
+    machine.tier = compute_tier(hw.vram_mb, hw.ram_mb, hw.disk_free_gb, hw.cpu_cores)
     # « online » seulement quand le canal temps réel sera ouvert (tâche du 18).
     machine.status = "offline"
     try:
@@ -77,7 +77,7 @@ async def enroll(
         await db.rollback()
         raise ApiError(500, "server_error", "Inscription impossible, réessayez.")
 
-    reason = ineligibility_reason(hw.vram_mb, hw.ram_mb, hw.disk_free_gb)
+    reason = ineligibility_reason(hw.vram_mb, hw.ram_mb, hw.disk_free_gb, hw.cpu_cores)
     return EnrollResponse(
         machine_id=machine.id,
         agent_token=agent_token,
@@ -110,7 +110,7 @@ async def model_download(
     ).scalar_one_or_none()
     if model is None:
         raise ApiError(404, "not_found_error", f"Modèle inconnu : {slug}.")
-    if machine.tier is None or (machine.vram_mb or 0) < model.min_vram_mb:
+    if not can_serve(machine.tier, machine.vram_mb, machine.ram_mb, model):
         raise ApiError(403, "permission_error", "Cette machine ne peut pas servir ce modèle.")
     return {
         "url": model.file_url,

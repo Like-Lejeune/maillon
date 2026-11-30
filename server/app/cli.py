@@ -15,6 +15,13 @@ Ajouter ou mettre à jour un modèle du catalogue :
         --sha256 <empreinte SHA-256 du fichier> --size <taille en octets> \
         --min-vram 7000 --context 8192 --price-input 100000 --price-output 300000
 
+Un modèle léger, utilisable aussi sur les machines sans GPU :
+
+    python -m app.cli add-model qwen3-1.7b ... --min-vram 2000 --cpu --min-ram 3000
+
+--cpu autorise le modèle sur processeur seul ; --min-ram est la mémoire vive
+nécessaire dans ce cas (en Mio), un peu plus que la taille du fichier.
+
 Les prix sont en micro-crédits par million de tokens.
 """
 
@@ -59,6 +66,9 @@ async def _add_model(args: argparse.Namespace) -> int:
     if not re.fullmatch(r"[0-9a-f]{64}", args.sha256.lower()):
         print("Empreinte SHA-256 invalide (64 caractères hexadécimaux).", file=sys.stderr)
         return 1
+    if args.cpu and args.min_ram <= 0:
+        print("--cpu demande aussi --min-ram (mémoire vive nécessaire, en Mio).", file=sys.stderr)
+        return 1
     if not args.url.startswith("https://"):
         print("L'adresse du fichier doit être en HTTPS.", file=sys.stderr)
         return 1
@@ -68,12 +78,13 @@ async def _add_model(args: argparse.Namespace) -> int:
             result = await connection.execute(
                 text(
                     """
-                    INSERT INTO models (slug, display_name, min_vram_mb, context_length, file_url,
-                                        file_sha256, file_size_bytes, price_input_per_mtok,
-                                        price_output_per_mtok, is_active)
-                    VALUES (:slug, :name, :vram, :ctx, :url, :sha, :size, :pin, :pout, true)
+                    INSERT INTO models (slug, display_name, min_vram_mb, cpu_ok, min_ram_mb,
+                                        context_length, file_url, file_sha256, file_size_bytes,
+                                        price_input_per_mtok, price_output_per_mtok, is_active)
+                    VALUES (:slug, :name, :vram, :cpu, :ram, :ctx, :url, :sha, :size, :pin, :pout, true)
                     ON CONFLICT (slug) DO UPDATE SET
                         display_name = EXCLUDED.display_name, min_vram_mb = EXCLUDED.min_vram_mb,
+                        cpu_ok = EXCLUDED.cpu_ok, min_ram_mb = EXCLUDED.min_ram_mb,
                         context_length = EXCLUDED.context_length, file_url = EXCLUDED.file_url,
                         file_sha256 = EXCLUDED.file_sha256, file_size_bytes = EXCLUDED.file_size_bytes,
                         price_input_per_mtok = EXCLUDED.price_input_per_mtok,
@@ -83,6 +94,7 @@ async def _add_model(args: argparse.Namespace) -> int:
                 ),
                 {
                     "slug": args.slug, "name": args.name, "vram": args.min_vram, "ctx": args.context,
+                    "cpu": args.cpu, "ram": args.min_ram,
                     "url": args.url, "sha": args.sha256.lower(), "size": args.size,
                     "pin": args.price_input, "pout": args.price_output,
                 },
@@ -107,6 +119,8 @@ def main() -> int:
     model.add_argument("--sha256", required=True)
     model.add_argument("--size", type=int, required=True, help="Taille du fichier en octets")
     model.add_argument("--min-vram", type=int, required=True, help="Mémoire GPU minimale, en Mio")
+    model.add_argument("--cpu", action="store_true", help="Le modèle tourne aussi sur processeur seul")
+    model.add_argument("--min-ram", type=int, default=0, help="Mémoire vive nécessaire sur processeur, en Mio")
     model.add_argument("--context", type=int, default=8192)
     model.add_argument("--price-input", type=int, required=True)
     model.add_argument("--price-output", type=int, required=True)

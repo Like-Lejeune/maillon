@@ -4,9 +4,17 @@ Deux façons de le lancer, choisies par MAILLON_ENGINE (« auto » par défaut) 
 - binary : l'exécutable llama-server, trouvé dans le PATH ou indiqué par
   MAILLON_LLAMA_SERVER (Windows : version CUDA téléchargée depuis les
   publications de llama.cpp) ;
-- docker : l'image officielle avec accès au GPU (MAILLON_LLAMA_IMAGE, par défaut
-  ghcr.io/ggml-org/llama.cpp:server-cuda), qui demande le NVIDIA Container Toolkit.
+- docker : l'image officielle. Avec GPU : MAILLON_LLAMA_IMAGE, par défaut
+  ghcr.io/ggml-org/llama.cpp:server-cuda (demande le NVIDIA Container Toolkit) ;
+  sans GPU : MAILLON_LLAMA_IMAGE_CPU, par défaut ghcr.io/ggml-org/llama.cpp:server.
 « auto » prend le binaire s'il existe, sinon Docker.
+
+GPU ou processeur, choisi par MAILLON_DEVICE (« auto » par défaut) :
+- auto : le GPU si le modèle tient dans sa mémoire avec une marge, sinon le
+  processeur. Une machine sans GPU NVIDIA travaille donc sur processeur ;
+- gpu / cpu : forcer l'un ou l'autre.
+Sur processeur, llama-server n'utilise que MAILLON_MAX_THREADS cœurs (par défaut
+la moitié) : le propriétaire garde sa machine utilisable.
 
 MAILLON_LLAMA_ARGS ajoute des options à llama-server, par exemple pour régler la
 « réflexion » de certains modèles. Les options d'adresse, de port et de modèle
@@ -33,6 +41,8 @@ import httpx
 logger = logging.getLogger("maillon_agent")
 
 DEFAULT_IMAGE = "ghcr.io/ggml-org/llama.cpp:server-cuda"
+DEFAULT_CPU_IMAGE = "ghcr.io/ggml-org/llama.cpp:server"
+GPU_MARGIN_MB = 1024  # contexte et tampons de calcul, en plus du fichier du modèle
 LOAD_TIMEOUT_SECONDS = 300
 
 
@@ -69,6 +79,27 @@ def extra_args() -> list[str]:
     return args
 
 
+def max_threads(cpu_cores: int) -> int:
+    """Cœurs laissés au moteur sur processeur (MAILLON_MAX_THREADS, sinon la moitié)."""
+    wanted = os.environ.get("MAILLON_MAX_THREADS", "").strip()
+    if wanted:
+        try:
+            value = int(wanted)
+        except ValueError:
+            raise EngineError("runtime_error", f"MAILLON_MAX_THREADS invalide : {wanted}", retryable=False) from None
+        return max(1, min(value, cpu_cores or value))
+    return max(1, (cpu_cores or 2) // 2)
+
+
+def use_gpu(vram_mb: int, model_size_mb: int) -> bool:
+    device = os.environ.get("MAILLON_DEVICE", "auto").lower()
+    if device == "cpu" or not vram_mb:
+        return False
+    if device == "gpu":
+        return True
+    return model_size_mb + GPU_MARGIN_MB <= vram_mb
+
+
 def detect_mode() -> tuple[str, str] | None:
     """Renvoie (mode, exécutable), ou None si aucun moteur n'est disponible."""
     wanted = os.environ.get("MAILLON_ENGINE", "auto").lower()
@@ -82,9 +113,20 @@ def detect_mode() -> tuple[str, str] | None:
 
 
 class LlamaEngine:
-    def __init__(self, models_dir: Path, context: int = 8192, log_path: Path | None = None) -> None:
+    def __init__(
+        self,
+        models_dir: Path,
+        context: int = 8192,
+        log_path: Path | None = None,
+        vram_mb: int = 0,
+        cpu_cores: int = 0,
+    ) -> None:
         self.models_dir = models_dir
         self.context = context
+        # Renseignés par l'agent à chaque connexion, d'après le matériel détecté.
+        self.vram_mb = vram_mb
+        self.cpu_cores = cpu_cores or (os.cpu_count() or 2)
+        self.device: str | None = None  # « gpu » ou « cpu », une fois un modèle chargé
         # Les journaux de llama-server vont dans un fichier : un tuyau non lu finirait
         # par se remplir et bloquer le moteur.
         self.log_path = log_path or models_dir.parent / "engine.log"
@@ -120,7 +162,7 @@ class LlamaEngine:
         if response.status_code >= 400:
             text = response.text[:300]
             if "out of memory" in text.lower():
-                raise EngineError("out_of_memory", "Mémoire GPU insuffisante.")
+                raise EngineError("out_of_memory", "Mémoire insuffisante pour ce modèle.")
             retryable = response.status_code >= 500
             raise EngineError("runtime_error" if retryable else "invalid_request", f"Moteur : {text}", retryable)
         body = response.json()
@@ -151,21 +193,10 @@ class LlamaEngine:
             )
         mode, executable = found
         self._port = _free_port()
-        extra = extra_args()
-        common = ["--host", "127.0.0.1", "--port", str(self._port), "-c", str(self.context), "-ngl", "999", *extra]
-        if mode == "binary":
-            command = [executable, "-m", str(model_file), *common]
-        else:
-            self._container = f"maillon-llama-{self._port}"
-            image = os.environ.get("MAILLON_LLAMA_IMAGE", DEFAULT_IMAGE)
-            command = [
-                executable, "run", "--rm", "--name", self._container, "--gpus", "all",
-                "-v", f"{self.models_dir.resolve()}:/models:ro",
-                "-p", f"127.0.0.1:{self._port}:8080",
-                image, "-m", f"/models/{model_file.name}",
-                "--host", "0.0.0.0", "--port", "8080", "-c", str(self.context), "-ngl", "999", *extra,
-            ]
-        logger.info("Chargement du modèle %s (moteur : %s)…", slug, mode)
+        gpu = use_gpu(self.vram_mb, model_file.stat().st_size // (1024 * 1024))
+        command = self.build_command(mode, executable, model_file, gpu)
+        self.device = "gpu" if gpu else "cpu"
+        logger.info("Chargement du modèle %s (moteur : %s, %s)…", slug, mode, "GPU" if gpu else "processeur")
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         self._log = self.log_path.open("ab")
         self._log_start = self._log.tell()
@@ -175,6 +206,32 @@ class LlamaEngine:
         self.model = slug
         await self._wait_ready()
         logger.info("Modèle %s prêt.", slug)
+
+    def build_command(self, mode: str, executable: str, model_file: Path, gpu: bool) -> list[str]:
+        extra = extra_args()
+        if gpu:
+            device_args = ["-ngl", "999"]
+        else:
+            device_args = ["-ngl", "0", "-t", str(max_threads(self.cpu_cores))]
+        tuning = ["-c", str(self.context), *device_args, *extra]
+        if mode == "binary":
+            command = [executable, "-m", str(model_file), "--host", "127.0.0.1", "--port", str(self._port), *tuning]
+        else:
+            self._container = f"maillon-llama-{self._port}"
+            if gpu:
+                image = os.environ.get("MAILLON_LLAMA_IMAGE", DEFAULT_IMAGE)
+                gpu_flags = ["--gpus", "all"]
+            else:
+                image = os.environ.get("MAILLON_LLAMA_IMAGE_CPU", DEFAULT_CPU_IMAGE)
+                gpu_flags = []
+            command = [
+                executable, "run", "--rm", "--name", self._container, *gpu_flags,
+                "-v", f"{self.models_dir.resolve()}:/models:ro",
+                "-p", f"127.0.0.1:{self._port}:8080",
+                image, "-m", f"/models/{model_file.name}",
+                "--host", "0.0.0.0", "--port", "8080", *tuning,
+            ]
+        return command
 
     async def _wait_ready(self) -> None:
         deadline = time.monotonic() + LOAD_TIMEOUT_SECONDS

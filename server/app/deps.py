@@ -8,6 +8,7 @@ from redis.asyncio import Redis
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.i18n import tr
 from app.errors import ApiError
 from app.models import ApiKey, Machine, User
 from app.security import (
@@ -30,7 +31,8 @@ def get_redis(request: Request) -> Redis:
     return request.app.state.redis
 
 
-def _unauthorized(message: str = "Session absente, invalide ou expirée.") -> ApiError:
+def _unauthorized(message: str | None = None) -> ApiError:
+    message = message or tr("Session absente, invalide ou expirée.", "Session missing, invalid or expired.")
     return ApiError(401, "authentication_error", message, headers={"WWW-Authenticate": "Bearer"})
 
 
@@ -54,7 +56,7 @@ async def get_current_user(
     if user is None:
         raise _unauthorized()
     if user.status != "active":
-        raise ApiError(403, "permission_error", "Ce compte est suspendu.", code="account_suspended")
+        raise ApiError(403, "permission_error", tr("Ce compte est suspendu.", "This account is suspended."), code="account_suspended")
     return user
 
 
@@ -63,7 +65,7 @@ def require_role(*roles: str) -> Callable:
 
     async def _check(user: User = Depends(get_current_user)) -> User:
         if user.role not in roles:
-            raise ApiError(403, "permission_error", "Rôle insuffisant pour cette action.")
+            raise ApiError(403, "permission_error", tr("Rôle insuffisant pour cette action.", "Your role does not allow this action."))
         return user
 
     return _check
@@ -83,7 +85,7 @@ async def get_api_key_user(
 ) -> tuple[User, ApiKey]:
     """Client authentifié par clé API (routes /v1). Une clé révoquée est refusée
     dès la requête suivante : elle est vérifiée en base à chaque appel."""
-    message = "Clé API absente, invalide ou révoquée."
+    message = tr("Clé API absente, invalide ou révoquée.", "API key missing, invalid or revoked.")
     key = await _bearer_with_prefix(credentials, API_KEY_PREFIX, message)
     api_key = (
         await db.execute(select(ApiKey).where(ApiKey.key_hash == token_digest(key)))
@@ -92,7 +94,7 @@ async def get_api_key_user(
         raise _unauthorized(message)
     user = await db.get(User, api_key.user_id)
     if user is None or user.status != "active":
-        raise ApiError(403, "permission_error", "Ce compte est suspendu.", code="account_suspended")
+        raise ApiError(403, "permission_error", tr("Ce compte est suspendu.", "This account is suspended."), code="account_suspended")
     await db.execute(
         update(ApiKey).where(ApiKey.id == api_key.id).values(last_used_at=func.now())
     )
@@ -105,7 +107,7 @@ async def get_agent_machine(
     db: AsyncSession = Depends(get_db),
 ) -> Machine:
     """Machine authentifiée par son jeton d'agent (routes /agent)."""
-    message = "Jeton d'agent absent, invalide ou révoqué."
+    message = tr("Jeton d'agent absent, invalide ou révoqué.", "Agent token missing, invalid or revoked.")
     token = await _bearer_with_prefix(credentials, AGENT_TOKEN_PREFIX, message)
     machine = (
         await db.execute(

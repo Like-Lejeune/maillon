@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.i18n import tr
 from app.config import Settings, get_settings
 from app.deps import get_current_user, get_db, get_redis, get_session_token
 from app.errors import ApiError
@@ -47,7 +48,7 @@ async def register(
         raise ApiError(
             409,
             "invalid_request_error",
-            "Un compte existe déjà avec cette adresse e-mail.",
+            tr("Un compte existe déjà avec cette adresse e-mail.", "An account already exists with this email address."),
             code="email_taken",
             param="email",
         )
@@ -68,7 +69,7 @@ async def login(
         raise ApiError(
             429,
             "rate_limit_error",
-            "Trop d'essais de connexion. Réessayez plus tard.",
+            tr("Trop d'essais de connexion. Réessayez plus tard.", "Too many login attempts. Try again later."),
             code="login_locked",
             headers={"Retry-After": str(wait)},
         )
@@ -81,11 +82,11 @@ async def login(
         raise ApiError(
             401,
             "authentication_error",
-            "Adresse e-mail ou mot de passe incorrect.",
+            tr("Adresse e-mail ou mot de passe incorrect.", "Incorrect email address or password."),
             code="invalid_credentials",
         )
     if user.status != "active":
-        raise ApiError(403, "permission_error", "Ce compte est suspendu.", code="account_suspended")
+        raise ApiError(403, "permission_error", tr("Ce compte est suspendu.", "This account is suspended."), code="account_suspended")
 
     await clear_login_failures(redis, payload.email)
     if password_needs_rehash(user.password_hash):

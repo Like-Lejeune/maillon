@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.i18n import tr
 from app.deps import get_agent_machine, get_db
 from app.errors import ApiError
 from app.models import Machine, Model
@@ -36,8 +37,12 @@ async def enroll(
     invalid = ApiError(
         401,
         "authentication_error",
-        "Jeton d'inscription invalide, déjà utilisé ou expiré. "
-        "Créez-en un nouveau depuis l'espace fournisseur.",
+        tr(
+            "Jeton d'inscription invalide, déjà utilisé ou expiré. "
+            "Créez-en un nouveau depuis l'espace fournisseur.",
+            "Enrollment token invalid, already used or expired. "
+            "Create a new one from the provider space.",
+        ),
         code="invalid_enrollment_token",
     )
     if not payload.enrollment_token.startswith(ENROLLMENT_TOKEN_PREFIX):
@@ -75,7 +80,7 @@ async def enroll(
         await db.commit()
     except IntegrityError:
         await db.rollback()
-        raise ApiError(500, "server_error", "Inscription impossible, réessayez.")
+        raise ApiError(500, "server_error", tr("Inscription impossible, réessayez.", "Enrollment failed, please retry."))
 
     reason = ineligibility_reason(hw.vram_mb, hw.ram_mb, hw.disk_free_gb, hw.cpu_cores)
     return EnrollResponse(
@@ -109,9 +114,9 @@ async def model_download(
         await db.execute(select(Model).where(Model.slug == slug, Model.is_active.is_(True)))
     ).scalar_one_or_none()
     if model is None:
-        raise ApiError(404, "not_found_error", f"Modèle inconnu : {slug}.")
+        raise ApiError(404, "not_found_error", tr(f"Modèle inconnu : {slug}.", f"Unknown model: {slug}."))
     if not can_serve(machine.tier, machine.vram_mb, machine.ram_mb, model):
-        raise ApiError(403, "permission_error", "Cette machine ne peut pas servir ce modèle.")
+        raise ApiError(403, "permission_error", tr("Cette machine ne peut pas servir ce modèle.", "This machine cannot serve this model."))
     return {
         "url": model.file_url,
         "sha256": model.file_sha256,

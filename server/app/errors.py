@@ -7,6 +7,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.i18n import tr
+
 
 logger = logging.getLogger("maillon")
 
@@ -59,7 +61,7 @@ def install_error_handlers(app: FastAPI) -> None:
         first = exc.errors()[0] if exc.errors() else {}
         location = [str(part) for part in first.get("loc", []) if part != "body"]
         param = ".".join(location) or None
-        message = first.get("msg", "Requête invalide.")
+        message = first.get("msg", tr("Requête invalide.", "Invalid request."))
         if param:
             message = f"{param} : {message}"
         return JSONResponse(
@@ -82,5 +84,5 @@ def install_error_handlers(app: FastAPI) -> None:
         logger.exception("Erreur non gérée sur %s %s", request.method, request.url.path)
         return JSONResponse(
             status_code=500,
-            content=_body("server_error", "Erreur interne du serveur."),
+            content=_body("server_error", tr("Erreur interne du serveur.", "Internal server error.")),
         )

@@ -14,6 +14,8 @@ un ordinateur de bureau ou un portable ordinaire peut participer avec un
 petit modèle.
 """
 
+from app.i18n import tr
+
 TIER_THRESHOLDS_MB = (
     ("A", 22_000),  # 24 Go et plus
     ("B", 11_000),  # 12 à 16 Go
@@ -70,10 +72,10 @@ def ineligibility_reason(
     if compute_tier(vram_mb, ram_mb, disk_free_gb, cpu_cores):
         return None
     if (cpu_cores or 0) < CPU_MIN_CORES:
-        return f"Il faut au moins {CPU_MIN_CORES} cœurs de processeur."
+        return tr(f"Il faut au moins {CPU_MIN_CORES} cœurs de processeur.", f"At least {CPU_MIN_CORES} CPU cores are required.")
     if (ram_mb or 0) < CPU_MIN_RAM_MB:
-        return "La machine a moins de 8 Go de mémoire vive."
-    return f"Moins de {CPU_MIN_DISK_FREE_GB} Go libres sur le disque."
+        return tr("La machine a moins de 8 Go de mémoire vive.", "The machine has less than 8 GB of RAM.")
+    return tr(f"Moins de {CPU_MIN_DISK_FREE_GB} Go libres sur le disque.", f"Less than {CPU_MIN_DISK_FREE_GB} GB free on disk.")
 
 
 def can_serve(tier: str | None, vram_mb: int | None, ram_mb: int | None, model) -> bool:

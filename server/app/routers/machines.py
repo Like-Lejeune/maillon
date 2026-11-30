@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.i18n import tr
 from app.agent_hub import CLOSE_UNAUTHORIZED
 from app.deps import get_db, require_role
 from app.errors import ApiError
@@ -24,7 +25,7 @@ async def _own_machine(db: AsyncSession, provider: User, machine_id: uuid.UUID) 
     machine = await db.get(Machine, machine_id)
     # La machine d'un autre fournisseur répond comme une machine inexistante.
     if machine is None or machine.provider_id != provider.id or machine.removed_at is not None:
-        raise ApiError(404, "not_found_error", "Machine introuvable.")
+        raise ApiError(404, "not_found_error", tr("Machine introuvable.", "Machine not found."))
     return machine
 
 
@@ -56,7 +57,7 @@ async def create_machine(
         raise ApiError(
             409,
             "invalid_request_error",
-            f"Limite de {MAX_MACHINES_PER_PROVIDER} machines atteinte.",
+            tr(f"Limite de {MAX_MACHINES_PER_PROVIDER} machines atteinte.", f"Limit of {MAX_MACHINES_PER_PROVIDER} machines reached."),
             code="too_many_machines",
         )
     token = new_enrollment_token()

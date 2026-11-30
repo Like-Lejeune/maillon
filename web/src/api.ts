@@ -1,5 +1,7 @@
 // Appels à l'API de la plateforme (/api/...), conformes à docs/openapi.yaml.
 
+import { getLanguage } from "./i18n";
+
 export type Role = "client" | "provider" | "admin";
 
 export interface User {
@@ -56,7 +58,7 @@ export const sessionStore = {
 };
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "application/json", "Accept-Language": getLanguage() };
   const token = sessionStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";

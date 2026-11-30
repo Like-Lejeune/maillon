@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 
 import { ApiError } from "../api";
 import { useAuth } from "../auth";
+import { useI18n, type MessageKey } from "../i18n";
 import { Link, useRouter } from "../router";
 import { AuthLayout, Field } from "./AuthLayout";
 
@@ -9,14 +10,15 @@ type AccountType = "client" | "provider";
 
 const MIN_PASSWORD = 10;
 
-const ACCOUNT_TYPES: { value: AccountType; title: string; text: string }[] = [
-  { value: "client", title: "Client", text: "J'utilise l'API pour faire tourner des modèles d'IA." },
-  { value: "provider", title: "Fournisseur", text: "Je mets des machines avec GPU à disposition du réseau." },
+const ACCOUNT_TYPES: { value: AccountType; title: MessageKey; text: MessageKey }[] = [
+  { value: "client", title: "register.client", text: "register.clientText" },
+  { value: "provider", title: "register.provider", text: "register.providerText" },
 ];
 
 export function Register() {
   const { register } = useAuth();
   const { navigate } = useRouter();
+  const { t } = useI18n();
   const [role, setRole] = useState<AccountType>("client");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -27,9 +29,9 @@ export function Register() {
 
   function validate(): Record<string, string> {
     const errors: Record<string, string> = {};
-    if (!name.trim()) errors.name = "Indiquez votre nom ou celui de votre structure.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errors.email = "Adresse e-mail invalide.";
-    if (password.length < MIN_PASSWORD) errors.password = `Au moins ${MIN_PASSWORD} caractères.`;
+    if (!name.trim()) errors.name = t("register.nameMissing");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errors.email = t("register.emailInvalid");
+    if (password.length < MIN_PASSWORD) errors.password = t("register.passwordShort", { min: MIN_PASSWORD });
     return errors;
   }
 
@@ -48,17 +50,17 @@ export function Register() {
       if (caught instanceof ApiError && caught.param && ["email", "password", "name"].includes(caught.param)) {
         setFieldErrors({ [caught.param]: caught.message });
       } else {
-        setError(caught instanceof ApiError ? caught.message : "Inscription impossible, réessayez.");
+        setError(caught instanceof ApiError ? caught.message : t("register.failed"));
       }
       setSubmitting(false);
     }
   }
 
   return (
-    <AuthLayout title="Créer un compte" lead="Choisissez votre usage : vous ne pourrez pas le changer ensuite.">
+    <AuthLayout title={t("register.title")} lead={t("register.lead")}>
       <form onSubmit={onSubmit} noValidate className="form">
         <fieldset className="choice">
-          <legend>Type de compte</legend>
+          <legend>{t("register.accountType")}</legend>
           {ACCOUNT_TYPES.map((type) => (
             <label key={type.value} className={role === type.value ? "choice-item selected" : "choice-item"}>
               <input
@@ -69,15 +71,15 @@ export function Register() {
                 onChange={() => setRole(type.value)}
               />
               <span>
-                <strong>{type.title}</strong>
-                <span className="muted">{type.text}</span>
+                <strong>{t(type.title)}</strong>
+                <span className="muted">{t(type.text)}</span>
               </span>
             </label>
           ))}
         </fieldset>
         <Field
           id="name"
-          label="Nom ou structure"
+          label={t("register.name")}
           autoComplete="organization"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -86,7 +88,7 @@ export function Register() {
         />
         <Field
           id="email"
-          label="Adresse e-mail"
+          label={t("field.email")}
           type="email"
           autoComplete="email"
           value={email}
@@ -96,10 +98,10 @@ export function Register() {
         />
         <Field
           id="password"
-          label="Mot de passe"
+          label={t("field.password")}
           type="password"
           autoComplete="new-password"
-          hint={`${MIN_PASSWORD} caractères minimum.`}
+          hint={t("register.passwordHint", { min: MIN_PASSWORD })}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           error={fieldErrors.password}
@@ -109,11 +111,11 @@ export function Register() {
           {error}
         </div>
         <button type="submit" className="button primary" disabled={submitting}>
-          {submitting ? "Création…" : "Créer mon compte"}
+          {submitting ? t("register.submitting") : t("register.submit")}
         </button>
       </form>
       <p className="switch">
-        Déjà un compte ? <Link to="/connexion">Se connecter</Link>
+        {t("register.hasAccount")} <Link to="/connexion">{t("register.signIn")}</Link>
       </p>
     </AuthLayout>
   );

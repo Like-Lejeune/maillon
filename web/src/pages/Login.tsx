@@ -2,12 +2,14 @@ import { useState, type FormEvent } from "react";
 
 import { ApiError } from "../api";
 import { useAuth } from "../auth";
+import { useI18n } from "../i18n";
 import { Link, useRouter } from "../router";
 import { AuthLayout, Field } from "./AuthLayout";
 
 export function Login() {
   const { login } = useAuth();
   const { navigate } = useRouter();
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -16,7 +18,7 @@ export function Login() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!email.trim() || !password) {
-      setError("Saisissez votre adresse e-mail et votre mot de passe.");
+      setError(t("login.missing"));
       return;
     }
     setSubmitting(true);
@@ -25,17 +27,17 @@ export function Login() {
       await login(email.trim(), password);
       navigate("/espace", { replace: true });
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : "Connexion impossible, réessayez.");
+      setError(caught instanceof ApiError ? caught.message : t("login.failed"));
       setSubmitting(false);
     }
   }
 
   return (
-    <AuthLayout title="Connexion" lead="Accédez à votre espace client, fournisseur ou administrateur.">
+    <AuthLayout title={t("login.title")} lead={t("login.lead")}>
       <form onSubmit={onSubmit} noValidate className="form">
         <Field
           id="email"
-          label="Adresse e-mail"
+          label={t("field.email")}
           type="email"
           autoComplete="email"
           value={email}
@@ -44,7 +46,7 @@ export function Login() {
         />
         <Field
           id="password"
-          label="Mot de passe"
+          label={t("field.password")}
           type="password"
           autoComplete="current-password"
           value={password}
@@ -55,11 +57,11 @@ export function Login() {
           {error}
         </div>
         <button type="submit" className="button primary" disabled={submitting}>
-          {submitting ? "Connexion…" : "Se connecter"}
+          {submitting ? t("login.submitting") : t("login.submit")}
         </button>
       </form>
       <p className="switch">
-        Pas encore de compte ? <Link to="/inscription">Créer un compte</Link>
+        {t("login.noAccount")} <Link to="/inscription">{t("login.createAccount")}</Link>
       </p>
     </AuthLayout>
   );

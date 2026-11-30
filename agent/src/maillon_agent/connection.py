@@ -282,7 +282,7 @@ class AgentRunner:
             if accepting:
                 logger.info("Machine de nouveau disponible pour Maillon.")
             else:
-                logger.info("Pause : %s. Aucune nouvelle tâche, modèle déchargé.", reason)
+                logger.info("Pause : %s. Aucune nouvelle tâche jusqu'à nouvel ordre.", reason)
         return changed
 
     async def _check_availability(self) -> None:
@@ -299,6 +299,7 @@ class AgentRunner:
         elif self._job_id is None and self.engine.model is not None:
             # Rendre la mémoire au propriétaire ; une tâche en cours va à son terme.
             await self.engine.stop()
+            logger.info("Modèle déchargé pendant la pause : mémoire rendue au propriétaire.")
 
     # ------------------------------------------------------------------ tâches
     async def _on_assign(self, ws: ClientConnection, data: dict) -> None:

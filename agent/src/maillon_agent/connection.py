@@ -7,6 +7,9 @@ avec une attente qui double à chaque échec (1 s, 2 s, 4 s… jusqu'à 60 s).
 
 Certains codes de fermeture arrêtent l'agent au lieu de le faire réessayer :
 jeton refusé (4001), machine suspendue (4003), connexion remplacée (4000).
+
+Le propriétaire décide quand sa machine travaille (availability.py) : hors de
+ces moments, l'agent annonce « accepting: false » et rend la mémoire du modèle.
 """
 
 from __future__ import annotations
@@ -29,6 +32,7 @@ from websockets.exceptions import ConnectionClosed, InvalidStatus, InvalidURI
 import httpx
 
 from maillon_agent import __version__, hardware
+from maillon_agent.availability import Availability
 from maillon_agent.engine import EngineError, LlamaEngine
 from maillon_agent.store import ModelStore, StoreError
 
@@ -105,6 +109,10 @@ class AgentRunner:
     gpu_usage: Callable[[], tuple[float | None, int | None]] = gpu_usage
     server_url: str = ""
     engine: LlamaEngine | None = None
+    availability: Availability = field(default_factory=Availability)
+    # Charge du processeur depuis la mesure précédente (mode « machine inoccupée »).
+    cpu_sampler: Callable[[], float] | None = None
+    clock: Callable[[], datetime] = datetime.now
     # Rempli à chaque connexion réussie ; sert aux tests et aux journaux.
     connections: int = field(default=0, init=False)
 
@@ -117,6 +125,11 @@ class AgentRunner:
         self._job_task: asyncio.Task | None = None
         self._downloads: dict[str, asyncio.Task] = {}
         self._warmup: asyncio.Task | None = None
+        self.accepting = True
+        self._pause_reason: str | None = None
+        # Vrai si Maillon a fait travailler le processeur depuis la dernière mesure :
+        # cette charge-là n'est pas celle du propriétaire.
+        self._engine_was_active = False
 
     async def run_forever(self) -> None:
         """Se connecte et se reconnecte jusqu'à un arrêt définitif (StopAgent)."""
@@ -162,6 +175,10 @@ class AgentRunner:
 
     async def _converse(self, ws: ClientConnection) -> None:
         hw = self.detect_hardware()
+        if isinstance(self.engine, LlamaEngine):
+            self.engine.vram_mb = hw.vram_mb
+            self.engine.cpu_cores = hw.cpu_cores
+        self._update_availability(sample=None)
         await ws.send(
             message(
                 "hello",
@@ -169,6 +186,7 @@ class AgentRunner:
                     "agent_version": __version__,
                     "hardware": hw.as_payload(),
                     "cached_models": self.store.cached(),
+                    "accepting": self.accepting,
                 },
             )
         )
@@ -215,8 +233,15 @@ class AgentRunner:
     async def _heartbeats(self, ws: ClientConnection, interval: float) -> None:
         while True:
             await asyncio.sleep(interval)
+            await self._check_availability()
             util, free = await asyncio.to_thread(self.gpu_usage)
-            data = {"busy": self._job_id is not None, "job_id": self._job_id, "gpu_util": util, "vram_free_mb": free}
+            data = {
+                "busy": self._job_id is not None,
+                "accepting": self.accepting,
+                "job_id": self._job_id,
+                "gpu_util": util,
+                "vram_free_mb": free,
+            }
             try:
                 await ws.send(message("heartbeat", data))
             except ConnectionClosed:
@@ -242,14 +267,49 @@ class AgentRunner:
             else:
                 logger.debug("Message ignoré : %s", kind)
 
+    # ------------------------------------------------------------ disponibilité
+    def _engine_busy(self) -> bool:
+        warming = self._warmup is not None and not self._warmup.done()
+        return self._job_id is not None or warming
+
+    def _update_availability(self, sample: float | None) -> bool:
+        """Met à jour self.accepting. Renvoie True si l'état a changé."""
+        self.availability.observe(sample, time.monotonic())
+        accepting, reason = self.availability.status(self.clock())
+        changed = accepting != self.accepting
+        self.accepting, self._pause_reason = accepting, reason
+        if changed:
+            if accepting:
+                logger.info("Machine de nouveau disponible pour Maillon.")
+            else:
+                logger.info("Pause : %s. Aucune nouvelle tâche, modèle déchargé.", reason)
+        return changed
+
+    async def _check_availability(self) -> None:
+        sample = None
+        if self.availability.idle_only and self.cpu_sampler is not None:
+            measured = await asyncio.to_thread(self.cpu_sampler)
+            # Pendant une tâche ou un chargement, la charge mesurée est la nôtre.
+            if not self._engine_was_active and not self._engine_busy():
+                sample = measured
+        self._engine_was_active = self._engine_busy()
+        self._update_availability(sample)
+        if self.accepting:
+            self._start_warmup()
+        elif self._job_id is None and self.engine.model is not None:
+            # Rendre la mémoire au propriétaire ; une tâche en cours va à son terme.
+            await self.engine.stop()
+
     # ------------------------------------------------------------------ tâches
     async def _on_assign(self, ws: ClientConnection, data: dict) -> None:
         job_id = str(data.get("job_id") or "")
-        if self._job_id is not None:
-            await ws.send(message("job.error", {"job_id": job_id, "code": "busy", "message": "Machine occupée.", "retryable": True}))
+        if self._job_id is not None or not self.accepting:
+            text = "Machine occupée." if self._job_id is not None else f"Machine en pause : {self._pause_reason}."
+            await ws.send(message("job.error", {"job_id": job_id, "code": "busy", "message": text, "retryable": True}))
             return
         await ws.send(message("job.accepted", {"job_id": job_id}))
         self._job_id = job_id
+        self._engine_was_active = True
         self._job_task = asyncio.create_task(self._run_job(ws, job_id, data))
 
     async def _run_job(self, ws: ClientConnection, job_id: str, data: dict) -> None:
@@ -323,8 +383,9 @@ class AgentRunner:
         """Charge à l'avance le premier modèle en cache, pour que la première tâche
         n'attende pas le chargement en mémoire."""
         cached = self.store.cached()
-        if not cached or self.engine.model is not None or (self._warmup and not self._warmup.done()):
+        if not self.accepting or not cached or self.engine.model is not None or (self._warmup and not self._warmup.done()):
             return
+        self._engine_was_active = True
 
         async def warm() -> None:
             try:

@@ -110,12 +110,19 @@ def test_info_runs(capsys):
         (24564, 32000, 400, "niveau A"),
         (12282, 32000, 400, "niveau B"),
         (8188, 32000, 400, "niveau C"),
-        (6144, 32000, 400, "moins de 8 Go"),
-        (0, 32000, 400, "aucun GPU"),
-        (12282, 8000, 400, "mémoire vive"),
-        (12282, 32000, 10, "50 Go"),
+        (6144, 32000, 400, "niveau CPU"),
+        (0, 32000, 400, "niveau CPU"),
+        (12282, 8000, 400, "niveau CPU"),
+        (12282, 32000, 30, "niveau CPU"),
+        (0, 4096, 400, "8 Go de mémoire vive"),
+        (0, 32000, 10, "20 Go"),
     ],
 )
 def test_local_tier_estimate_matches_server_rules(vram, ram, disk, expected):
     hw = hardware.Hardware("Linux", "GPU", vram, 8, ram, disk)
     assert expected in cli._estimate_tier(hw)
+
+
+def test_local_estimate_requires_four_cores_without_gpu():
+    hw = hardware.Hardware("Linux", None, 0, 2, 8000, 100)
+    assert "4 cœurs" in cli._estimate_tier(hw)

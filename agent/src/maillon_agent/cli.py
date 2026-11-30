@@ -20,6 +20,7 @@ import os
 import sys
 
 from maillon_agent import __version__, client, config, connection, hardware
+from maillon_agent.availability import Availability, AvailabilityError, CpuSampler
 
 # Mêmes seuils que le serveur (server/app/tiers.py). Le serveur fait foi :
 # l'affichage local n'est qu'une estimation.
@@ -27,16 +28,17 @@ _TIERS = (("A", 22_000), ("B", 11_000), ("C", 7_500))
 
 
 def _estimate_tier(hw: hardware.Hardware) -> str:
-    if not hw.vram_mb:
-        return "non éligible : aucun GPU NVIDIA détecté"
-    if hw.ram_mb < 15_000:
-        return "non éligible : moins de 16 Go de mémoire vive"
-    if hw.disk_free_gb < 50:
-        return "non éligible : moins de 50 Go libres"
-    for tier, threshold in _TIERS:
-        if hw.vram_mb >= threshold:
-            return f"niveau {tier} (estimation)"
-    return "non éligible : GPU de moins de 8 Go"
+    if hw.vram_mb and hw.ram_mb >= 15_000 and hw.disk_free_gb >= 50:
+        for tier, threshold in _TIERS:
+            if hw.vram_mb >= threshold:
+                return f"niveau {tier} (estimation)"
+    if hw.cpu_cores < 4:
+        return "non éligible : moins de 4 cœurs de processeur"
+    if hw.ram_mb < 7_500:
+        return "non éligible : moins de 8 Go de mémoire vive"
+    if hw.disk_free_gb < 20:
+        return "non éligible : moins de 20 Go libres"
+    return "niveau CPU (estimation) : modèles légers, sur processeur"
 
 
 def _print_hardware(hw: hardware.Hardware) -> None:
@@ -53,6 +55,10 @@ def cmd_info(_args: argparse.Namespace) -> int:
     print("Matériel détecté :")
     _print_hardware(hw)
     print(f"  Classement   : {_estimate_tier(hw)}")
+    try:
+        print(f"  Disponible   : {Availability.from_env().describe()}")
+    except AvailabilityError as exc:
+        print(f"  Disponible   : réglage invalide ({exc})")
     return 0
 
 
@@ -120,7 +126,14 @@ def cmd_run(args: argparse.Namespace) -> int:
     )
     # Une ligne par requête HTTP noierait le journal : seulement les problèmes.
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    try:
+        availability = Availability.from_env()
+    except AvailabilityError as exc:
+        print(f"Réglage de disponibilité invalide : {exc}", file=sys.stderr)
+        return 1
     runner = connection.AgentRunner(
+        availability=availability,
+        cpu_sampler=CpuSampler() if availability.idle_only else None,
         websocket_url=cfg.websocket_url,
         agent_token=cfg.agent_token,
         models_dir=config.models_dir(),
@@ -128,7 +141,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         server_url=cfg.server_url,
     )
     logging.getLogger("maillon_agent").info(
-        "maillon-agent %s démarre, serveur %s", __version__, cfg.server_url
+        "maillon-agent %s démarre, serveur %s, disponible : %s",
+        __version__, cfg.server_url, availability.describe(),
     )
     try:
         asyncio.run(runner.run_forever())

@@ -1,5 +1,5 @@
 -- Maillon — schéma de base de données (PostgreSQL 15+)
--- État après la migration 0002. Les migrations (server/migrations) font foi.
+-- État après la migration 0003. Les migrations (server/migrations) font foi.
 -- Indépendant du framework : sert de référence aux migrations Laravel ou FastAPI.
 --
 -- Conventions
@@ -18,7 +18,7 @@ CREATE EXTENSION IF NOT EXISTS citext;     -- e-mails insensibles à la casse
 -- ---------------------------------------------------------------------------
 CREATE TYPE user_role      AS ENUM ('client', 'provider', 'admin');
 CREATE TYPE user_status    AS ENUM ('active', 'suspended');
-CREATE TYPE machine_tier   AS ENUM ('A', 'B', 'C');
+CREATE TYPE machine_tier   AS ENUM ('A', 'B', 'C', 'CPU');  -- CPU : sans GPU suffisant, modèles légers
 CREATE TYPE machine_status AS ENUM ('pending', 'online', 'offline', 'suspended');
 CREATE TYPE job_status     AS ENUM ('queued', 'assigned', 'running',
                                     'succeeded', 'failed', 'expired');
@@ -66,8 +66,10 @@ CREATE TABLE models (
     slug               text    NOT NULL UNIQUE,          -- nom exposé dans l'API
     display_name       text    NOT NULL,
     min_vram_mb        integer NOT NULL CHECK (min_vram_mb > 0),
+    cpu_ok             boolean NOT NULL DEFAULT false,   -- servable sur processeur seul
+    min_ram_mb         integer NOT NULL DEFAULT 0,       -- mémoire vive nécessaire sur processeur
     context_length     integer NOT NULL CHECK (context_length > 0),
-    file_url           text    NOT NULL,                 -- emplacement dans le stockage S3
+    file_url           text    NOT NULL,                 -- adresse HTTPS publique (Hugging Face)
     file_sha256        text    NOT NULL,
     file_size_bytes    bigint  NOT NULL CHECK (file_size_bytes > 0),
     -- Prix par million de tokens, en micro-crédits.
@@ -96,6 +98,7 @@ CREATE TABLE machines (
     cpu_cores          integer CHECK (cpu_cores  > 0),
     ram_mb             integer CHECK (ram_mb     > 0),
     disk_free_gb       integer CHECK (disk_free_gb >= 0),
+    accepting          boolean NOT NULL DEFAULT true,     -- horaires et machine inoccupée, annoncés par l'agent
     benchmark_tokens_per_sec numeric(10,2),
     benchmarked_at     timestamptz,
     -- Réputation : part des tâches terminées avec succès, entre 0 et 1.

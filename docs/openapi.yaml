@@ -915,7 +915,10 @@ components:
       enum: [pending, online, offline, suspended]
     MachineTier:
       type: string
-      enum: [A, B, C]
+      description: >-
+        A, B, C : machines avec GPU (24, 12, 8 Go). CPU : machines sans GPU
+        suffisant (4 cœurs, 8 Go de mémoire vive), qui servent les modèles légers.
+      enum: [A, B, C, CPU]
     JobStatus:
       type: string
       enum: [queued, assigned, running, succeeded, failed, expired]
@@ -940,6 +943,9 @@ components:
           oneOf:
             - $ref: '#/components/schemas/MachineTier'
             - type: 'null'
+        accepting:
+          type: boolean
+          description: La machine accepte du travail en ce moment (horaires du propriétaire, machine inoccupée).
         hardware:
           oneOf:
             - $ref: '#/components/schemas/Hardware'

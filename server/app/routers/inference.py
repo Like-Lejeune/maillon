@@ -115,7 +115,7 @@ async def create_chat_completion(
 
     dispatcher = request.app.state.dispatcher
     try:
-        outcome = await dispatcher.run(job_id, model.slug, model.min_vram_mb, forwarded)
+        outcome = await dispatcher.run(job_id, model.slug, forwarded)
     except JobFailed as failure:
         raise ApiError(failure.status, failure.error_type, failure.message, code=failure.code)
 

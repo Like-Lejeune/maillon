@@ -27,8 +27,8 @@ Chaque message est un objet JSON sur une trame texte :
 
 | Type | Quand | Contenu de `data` |
 |---|---|---|
-| `hello` | Juste après la connexion | `agent_version`, `hardware` (schéma `Hardware`), `cached_models` (liste de slugs) |
-| `heartbeat` | Toutes les 10 s | `busy` (booléen), `job_id` en cours ou `null`, `gpu_util`, `vram_free_mb` |
+| `hello` | Juste après la connexion | `agent_version`, `hardware` (schéma `Hardware`), `cached_models` (liste de slugs), `accepting` (booléen, vrai par défaut) |
+| `heartbeat` | Toutes les 10 s | `busy` (booléen), `accepting` (booléen), `job_id` en cours ou `null`, `gpu_util`, `vram_free_mb` |
 | `job.accepted` | À réception d'une tâche | `job_id` |
 | `job.chunk` | Pendant la génération, si `stream` est vrai | `job_id`, `index`, `content` |
 | `job.result` | Fin de tâche réussie | `job_id`, `content`, `finish_reason`, `prompt_tokens`, `completion_tokens` |
@@ -50,7 +50,10 @@ Chaque message est un objet JSON sur une trame texte :
 ## Modèles
 
 - Après `welcome`, le serveur envoie un `model.prepare` pour chaque modèle du
-  catalogue que la machine peut servir (mémoire GPU suffisante) et n'a pas en cache.
+  catalogue que la machine peut servir et n'a pas en cache :
+  - machine de niveau A, B ou C : mémoire GPU ≥ `min_vram_mb` du modèle ;
+  - toute machine classée (y compris CPU) : modèle marqué `cpu_ok` et
+    mémoire vive ≥ `min_ram_mb`.
 - L'agent demande alors `GET /agent/models/{slug}/download`, télécharge le
   fichier, vérifie son empreinte SHA-256, puis envoie `model.cached`.
 - Le serveur n'enregistre le modèle que si l'empreinte est celle du catalogue ;
@@ -58,6 +61,13 @@ Chaque message est un objet JSON sur une trame texte :
 - Une tâche n'est confiée qu'à une machine qui a le modèle en cache.
 
 ## Règles
+
+- **Disponibilité** : l'agent envoie `accepting: false` hors des horaires
+  choisis par le propriétaire, ou quand celui-ci utilise sa machine. Le serveur
+  ne lui confie alors aucune tâche ; dès que `accepting` repasse à vrai, les
+  requêtes en attente peuvent lui être confiées.
+- **Ordre de choix** : à modèle égal, une machine GPU passe avant une machine
+  CPU, puis la plus fiable.
 
 - **Une tâche à la fois** par machine dans la version 1.0. Un `job.assign`
   reçu alors que l'agent est occupé est refusé par `job.error` avec le code

@@ -214,10 +214,14 @@ async def test_tiers_and_ineligible_hardware(client):
     cases = [
         ({**HARDWARE_B, "vram_mb": 24564}, "A", None),
         ({**HARDWARE_B, "vram_mb": 8188}, "C", None),
-        ({**HARDWARE_B, "vram_mb": 6144}, None, "8 Go"),
-        ({**HARDWARE_B, "vram_mb": 0, "gpu_model": None}, None, "GPU"),
-        ({**HARDWARE_B, "ram_mb": 8000}, None, "mémoire vive"),
-        ({**HARDWARE_B, "disk_free_gb": 20}, None, "disque"),
+        # Sans GPU suffisant, la machine reste utile pour les modèles légers.
+        ({**HARDWARE_B, "vram_mb": 6144}, "CPU", None),
+        ({**HARDWARE_B, "vram_mb": 0, "gpu_model": None}, "CPU", None),
+        ({**HARDWARE_B, "ram_mb": 8000}, "CPU", None),
+        ({**HARDWARE_B, "disk_free_gb": 20}, "CPU", None),
+        ({**HARDWARE_B, "vram_mb": 0, "cpu_cores": 2}, None, "cœurs"),
+        ({**HARDWARE_B, "vram_mb": 0, "ram_mb": 4096}, None, "mémoire vive"),
+        ({**HARDWARE_B, "vram_mb": 0, "disk_free_gb": 10}, None, "disque"),
     ]
     for i, (hardware, tier, reason) in enumerate(cases):
         declared = await declare(client, provider, f"machine {i}")

@@ -81,7 +81,7 @@ class ApiKey(Base):
 
 
 MACHINE_STATUSES = ("pending", "online", "offline", "suspended")
-MACHINE_TIERS = ("A", "B", "C")
+MACHINE_TIERS = ("A", "B", "C", "CPU")
 
 
 class Machine(Base):
@@ -108,6 +108,7 @@ class Machine(Base):
     cpu_cores: Mapped[int | None] = mapped_column(Integer)
     ram_mb: Mapped[int | None] = mapped_column(Integer)
     disk_free_gb: Mapped[int | None] = mapped_column(Integer)
+    accepting: Mapped[bool] = mapped_column(Boolean, server_default="true")
     benchmark_tokens_per_sec: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     reliability_score: Mapped[Decimal] = mapped_column(Numeric(4, 3), server_default="1.000")
     jobs_succeeded: Mapped[int] = mapped_column(Integer, server_default="0")
@@ -130,6 +131,8 @@ class Model(Base):
     slug: Mapped[str] = mapped_column(Text, unique=True)
     display_name: Mapped[str] = mapped_column(Text)
     min_vram_mb: Mapped[int] = mapped_column(Integer)
+    cpu_ok: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    min_ram_mb: Mapped[int] = mapped_column(Integer, server_default="0")
     context_length: Mapped[int] = mapped_column(Integer)
     file_url: Mapped[str] = mapped_column(Text)
     file_sha256: Mapped[str] = mapped_column(Text)

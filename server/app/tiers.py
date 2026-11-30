@@ -1,8 +1,17 @@
-"""Classement d'une machine en niveau A, B ou C selon la mémoire de son GPU.
+"""Niveau d'une machine et règle « cette machine peut-elle servir ce modèle ? ».
 
-Les seuils sont un peu sous les tailles commerciales (24, 12, 8 Go), car les
-pilotes annoncent toujours un peu moins que la capacité nominale
-(par exemple 24 564 Mio pour une carte de 24 Go).
+Deux familles de machines :
+
+- les machines avec GPU (niveaux A, B, C) servent les modèles selon la mémoire
+  de leur carte. Les seuils sont un peu sous les tailles commerciales
+  (24, 12, 8 Go), car les pilotes annoncent toujours un peu moins que la
+  capacité nominale (par exemple 24 564 Mio pour une carte de 24 Go) ;
+- les machines sans GPU suffisant (niveau CPU) servent les modèles légers
+  marqués « cpu_ok » dans le catalogue, s'ils tiennent dans leur mémoire vive.
+
+Une machine puissante est une bonne nouvelle, mais elle n'est pas obligatoire :
+un ordinateur de bureau ou un portable ordinaire peut participer avec un
+petit modèle.
 """
 
 TIER_THRESHOLDS_MB = (
@@ -10,13 +19,27 @@ TIER_THRESHOLDS_MB = (
     ("B", 11_000),  # 12 à 16 Go
     ("C", 7_500),  # 8 Go
 )
+GPU_TIERS = tuple(tier for tier, _ in TIER_THRESHOLDS_MB)
+CPU_TIER = "CPU"
 
+# Machines avec GPU
 MIN_RAM_MB = 15_000  # 16 Go de mémoire vive
 MIN_DISK_FREE_GB = 50
 
+# Machines sans GPU (ou avec un petit GPU)
+CPU_MIN_CORES = 4
+CPU_MIN_RAM_MB = 7_500  # 8 Go de mémoire vive
+CPU_MIN_DISK_FREE_GB = 20
 
-def compute_tier(vram_mb: int | None, ram_mb: int | None, disk_free_gb: int | None) -> str | None:
-    """Renvoie le niveau, ou None si la machine ne remplit pas les conditions minimales."""
+# Condition SQL partagée par la répartition, la préparation des modèles et la
+# route de téléchargement. Alias attendus : m (machines) et md (models).
+ELIGIBLE_SQL = (
+    "((m.tier IN ('A', 'B', 'C') AND m.vram_mb >= md.min_vram_mb)"
+    " OR (m.tier IS NOT NULL AND md.cpu_ok AND m.ram_mb >= md.min_ram_mb))"
+)
+
+
+def gpu_tier(vram_mb: int | None, ram_mb: int | None, disk_free_gb: int | None) -> str | None:
     if not vram_mb or (ram_mb or 0) < MIN_RAM_MB or (disk_free_gb or 0) < MIN_DISK_FREE_GB:
         return None
     for tier, threshold in TIER_THRESHOLDS_MB:
@@ -25,13 +48,38 @@ def compute_tier(vram_mb: int | None, ram_mb: int | None, disk_free_gb: int | No
     return None
 
 
-def ineligibility_reason(vram_mb: int | None, ram_mb: int | None, disk_free_gb: int | None) -> str | None:
-    if not vram_mb:
-        return "Aucun GPU NVIDIA détecté."
-    if vram_mb < TIER_THRESHOLDS_MB[-1][1]:
-        return "Le GPU a moins de 8 Go de mémoire."
-    if (ram_mb or 0) < MIN_RAM_MB:
-        return "La machine a moins de 16 Go de mémoire vive."
-    if (disk_free_gb or 0) < MIN_DISK_FREE_GB:
-        return f"Moins de {MIN_DISK_FREE_GB} Go libres sur le disque."
+def compute_tier(
+    vram_mb: int | None, ram_mb: int | None, disk_free_gb: int | None, cpu_cores: int | None = None
+) -> str | None:
+    """Renvoie A, B, C ou CPU, ou None si la machine ne remplit aucune condition."""
+    tier = gpu_tier(vram_mb, ram_mb, disk_free_gb)
+    if tier:
+        return tier
+    if (
+        (cpu_cores or 0) >= CPU_MIN_CORES
+        and (ram_mb or 0) >= CPU_MIN_RAM_MB
+        and (disk_free_gb or 0) >= CPU_MIN_DISK_FREE_GB
+    ):
+        return CPU_TIER
     return None
+
+
+def ineligibility_reason(
+    vram_mb: int | None, ram_mb: int | None, disk_free_gb: int | None, cpu_cores: int | None = None
+) -> str | None:
+    if compute_tier(vram_mb, ram_mb, disk_free_gb, cpu_cores):
+        return None
+    if (cpu_cores or 0) < CPU_MIN_CORES:
+        return f"Il faut au moins {CPU_MIN_CORES} cœurs de processeur."
+    if (ram_mb or 0) < CPU_MIN_RAM_MB:
+        return "La machine a moins de 8 Go de mémoire vive."
+    return f"Moins de {CPU_MIN_DISK_FREE_GB} Go libres sur le disque."
+
+
+def can_serve(tier: str | None, vram_mb: int | None, ram_mb: int | None, model) -> bool:
+    """Même règle que ELIGIBLE_SQL, pour le code Python."""
+    if tier is None:
+        return False
+    if tier in GPU_TIERS and (vram_mb or 0) >= model.min_vram_mb:
+        return True
+    return bool(model.cpu_ok) and (ram_mb or 0) >= model.min_ram_mb

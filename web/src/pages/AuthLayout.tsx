@@ -1,22 +1,43 @@
 import type { ReactNode } from "react";
 
-import { LanguageSwitch } from "../i18n";
+import { Logo } from "../Logo";
+import { LanguageSwitch, useI18n } from "../i18n";
 import { Link } from "../router";
 
 export function AuthLayout({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
+  const { t } = useI18n();
   return (
     <div className="auth-page">
-      <main className="auth-card">
-        <div className="auth-top">
-          <Link to="/" className="brand">
-            Maillon
-          </Link>
-          <LanguageSwitch className="link-button" />
+      <aside className="brand-panel">
+        <Link to="/" className="brand" aria-label="Maillon">
+          <Logo tone="dark" height={36} />
+        </Link>
+        <div className="brand-copy">
+          <p className="brand-tagline">{t("brand.tagline")}</p>
+          <p className="brand-pitch">{t("brand.pitch")}</p>
+          <ul className="brand-points">
+            <li>{t("brand.point1")}</li>
+            <li>{t("brand.point2")}</li>
+            <li>{t("brand.point3")}</li>
+          </ul>
         </div>
-        <h1>{title}</h1>
-        <p className="muted">{lead}</p>
-        {children}
-      </main>
+        <div className="brand-watermark" aria-hidden="true">
+          <Logo tone="dark" markOnly height={150} title="" />
+        </div>
+      </aside>
+      <div className="auth-side">
+        <main className="auth-card">
+          <div className="auth-top">
+            <span className="auth-mark" aria-hidden="true">
+              <Logo markOnly height={22} title="" />
+            </span>
+            <LanguageSwitch className="link-button" />
+          </div>
+          <h1>{title}</h1>
+          <p className="muted">{lead}</p>
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

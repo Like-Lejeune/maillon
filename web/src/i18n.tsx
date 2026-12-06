@@ -18,6 +18,12 @@ const fr = {
   "lang.switch": "English",
   "lang.switchLabel": "Passer l'interface en anglais",
 
+  "brand.tagline": "Chaque machine compte.",
+  "brand.pitch": "Le calcul IA fourni par un réseau d'ordinateurs, payé en FCFA.",
+  "brand.point1": "Fournisseurs : vos PC travaillent quand vous ne vous en servez pas.",
+  "brand.point2": "Développeurs : une API compatible OpenAI.",
+  "brand.point3": "Entreprises : vos données restent chez vous.",
+
   "field.email": "Adresse e-mail",
   "field.password": "Mot de passe",
 
@@ -130,6 +136,12 @@ const en: Record<MessageKey, string> = {
   "app.backHome": "Back to home",
   "lang.switch": "Français",
   "lang.switchLabel": "Switch the interface to French",
+
+  "brand.tagline": "Every machine counts.",
+  "brand.pitch": "AI compute delivered by a network of computers, paid in CFA francs.",
+  "brand.point1": "Providers: your PCs work when you are not using them.",
+  "brand.point2": "Developers: an OpenAI-compatible API.",
+  "brand.point3": "Companies: your data stays with you.",
 
   "field.email": "Email address",
   "field.password": "Password",

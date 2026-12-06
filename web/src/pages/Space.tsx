@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { Role } from "../api";
+import { Logo } from "../Logo";
 import { useAuth } from "../auth";
 import { LanguageSwitch, useI18n, type MessageKey } from "../i18n";
 import { useRouter } from "../router";
@@ -29,8 +30,10 @@ export function Space() {
   return (
     <div className="shell">
       <header className="topbar">
-        <span className="brand">Maillon</span>
-        <span className="muted">{t(space.label)}</span>
+        <span className="brand">
+          <Logo height={26} />
+        </span>
+        <span className="space-label">{t(space.label)}</span>
         <span className="spacer" />
         <span className="who">{user.email}</span>
         <LanguageSwitch className="button" />

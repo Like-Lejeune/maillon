@@ -69,6 +69,7 @@ export function ClientDashboard() {
     <>
       <div className="stats">
         <Stat
+          money
           label={t("dash.balance")}
           value={t("dash.credits", { amount: formatCredits(overview.balance.available - (overview.balance.reserved ?? 0)) })}
           sub={
@@ -87,9 +88,9 @@ export function ClientDashboard() {
   );
 }
 
-function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
+function Stat({ label, value, sub, money = false }: { label: string; value: string; sub: string; money?: boolean }) {
   return (
-    <div className="stat">
+    <div className={money ? "stat stat-money" : "stat"}>
       <div className="stat-label">{label}</div>
       <div className="stat-value">{value}</div>
       <div className="stat-sub">{sub}</div>

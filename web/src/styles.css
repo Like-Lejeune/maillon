@@ -1,15 +1,26 @@
-/* Charte reprise des maquettes : fond clair, un seul accent vert sombre. */
+/* Charte graphique Maillon (design system « Maillon »), thème clair pour l'application.
+   Les noms entre parenthèses sont les jetons de la charte. */
 :root {
-  --ink: #16181d;
-  --muted: #565c68;
-  --line: #e2e2dc;
-  --ground: #f6f6f3;
-  --card: #ffffff;
-  --accent: #0e6b62;
-  --accent-dark: #0a524b;
-  --danger: #a3261b;
-  --danger-bg: #fbeae8;
-  --radius: 8px;
+  --ink: #16181d;          /* ink */
+  --muted: #565c68;        /* ink-muted */
+  --line: #e2e2dc;         /* line */
+  --ground: #f6f6f3;       /* surface */
+  --card: #ffffff;         /* surface-raised */
+  --accent: #0e6b62;       /* teal */
+  --accent-dark: #0a524b;  /* teal-deep */
+  --accent-soft: #dcefeb;  /* teal-soft */
+  --amber: #fbbf24;        /* amber : aplats seulement */
+  --amber-text: #92400e;   /* amber-text : montants, argent */
+  --on-amber: #0a1120;     /* on-amber */
+  --danger: #a3261b;       /* coral */
+  --danger-bg: #fbeae8;    /* coral-soft */
+  --night: #0a1120;        /* surface, thème sombre */
+  --night-2: #10233a;      /* surface-deep, thème sombre */
+  --night-teal: #2dd4bf;   /* teal, thème sombre */
+  --night-ink: #eef3f8;    /* ink, thème sombre */
+  --night-muted: #93a4b8;  /* ink-muted, thème sombre */
+  --radius: 8px;           /* radius-sm */
+  --radius-md: 12px;       /* radius-md */
   --font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-head: "Space Grotesk", var(--font);
   color: var(--ink);
@@ -46,11 +57,34 @@ a:hover { color: var(--ink); }
 .button.primary:hover:not(:disabled) { background: var(--accent-dark); }
 .button:disabled { opacity: 0.6; cursor: progress; }
 .button:focus-visible, input:focus-visible, a:focus-visible {
-  outline: 3px solid #7fb8b1; outline-offset: 2px;
+  outline: 2px solid var(--accent); outline-offset: 2px; /* focus-ring */
 }
 
-/* Pages de connexion et d'inscription */
-.auth-page { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+/* Pages de connexion et d'inscription : panneau de marque sombre + formulaire */
+.auth-page { min-height: 100vh; display: grid; grid-template-columns: minmax(320px, 5fr) 7fr; }
+.auth-side { display: grid; place-items: center; padding: 24px 16px; }
+.brand-panel {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 48px;
+  padding: 40px 48px; color: var(--night-ink);
+  background:
+    radial-gradient(circle, rgba(148, 163, 184, 0.12) 1.4px, transparent 1.6px) 0 0 / 40px 40px,
+    radial-gradient(600px 400px at 85% 15%, rgba(45, 212, 191, 0.14), transparent 70%),
+    linear-gradient(135deg, var(--night), var(--night-2));
+}
+.brand-panel .brand { align-self: flex-start; line-height: 0; }
+.brand-copy { margin-top: auto; margin-bottom: auto; max-width: 440px; position: relative; z-index: 1; }
+.brand-tagline {
+  margin: 0; font-size: 44px; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; color: var(--night-ink);
+}
+.brand-pitch { margin: 16px 0 0; font-size: 18px; color: var(--night-teal); font-weight: 500; }
+.brand-points { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 14px; }
+.brand-points li { position: relative; padding-left: 22px; color: var(--night-muted); font-size: 15px; }
+.brand-points li::before {
+  content: ""; position: absolute; left: 0; top: 0.55em; width: 10px; height: 10px; border-radius: 999px;
+  background: var(--amber);
+}
+.brand-watermark { position: absolute; right: -60px; bottom: -30px; opacity: 0.12; pointer-events: none; }
+.auth-mark { line-height: 0; }
 .auth-card {
   width: 100%; max-width: 440px; background: var(--card);
   border: 1px solid var(--line); border-radius: 12px; padding: 32px;
@@ -161,14 +195,31 @@ td.mono { white-space: nowrap; }
 }
 .notice + .inline-form, .notice + .empty, .notice + .table-wrap { margin-top: 16px; }
 .code {
-  margin: 0; padding: 16px; background: #14161b; color: #edede8; border-radius: var(--radius);
+  margin: 0; padding: 16px; background: var(--night); color: var(--night-ink); border-radius: var(--radius);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px;
   line-height: 1.6; overflow-x: auto; white-space: pre;
+}
+
+@media (max-width: 860px) {
+  .auth-page { grid-template-columns: 1fr; }
+  .brand-panel { gap: 20px; padding: 24px 20px 28px; }
+  .brand-copy { margin: 0; }
+  .brand-tagline { font-size: 30px; }
+  .brand-pitch { font-size: 16px; margin-top: 8px; }
+  .brand-points, .brand-watermark { display: none; }
+  .auth-mark { display: none; }
+  .auth-top { justify-content: flex-end; }
 }
 
 @media (max-width: 480px) {
   .auth-card { padding: 24px 20px; }
 }
+
+/* Barre du haut et montants (charte : l'argent est en ambre) */
+.topbar .brand { line-height: 0; display: inline-flex; }
+.space-label { color: var(--muted); padding-left: 16px; border-left: 1px solid var(--line); }
+.stat-money { border-top: 4px solid var(--amber); }
+.stat-money .stat-value { color: var(--amber-text); }
 
 /* Haut de la carte de connexion : marque et choix de la langue */
 .auth-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }

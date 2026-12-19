@@ -51,6 +51,10 @@ BACKOFF_START = 1.0
 BACKOFF_MAX = 60.0
 WELCOME_TIMEOUT = 15.0
 
+# Regroupement des morceaux de réponse envoyés au serveur en mode flux.
+STREAM_FLUSH_SECONDS = 0.05
+STREAM_FLUSH_CHARS = 200
+
 
 class StopAgent(Exception):
     """Arrêt définitif : réessayer ne servirait à rien."""
@@ -322,7 +326,11 @@ class AgentRunner:
                 raise EngineError("model_missing", f"Modèle {model} absent du cache.")
             await self.engine.ensure(model)
             remaining = max(timeout - (time.monotonic() - started), 1.0)
-            result = await self.engine.complete(data.get("request") or {}, timeout=remaining)
+            request = data.get("request") or {}
+            if request.get("stream"):
+                result = await self._stream_job(ws, job_id, request, remaining)
+            else:
+                result = await self.engine.complete(request, timeout=remaining)
             reply = message(
                 "job.result",
                 {
@@ -350,6 +358,32 @@ class AgentRunner:
             await ws.send(reply)
         except ConnectionClosed:
             pass
+
+    async def _stream_job(self, ws: ClientConnection, job_id: str, request: dict, timeout: float):
+        """Relaie la réponse au serveur par paquets (job.delta), au plus toutes les
+        STREAM_FLUSH_SECONDS ou dès STREAM_FLUSH_CHARS caractères, pour ne pas
+        envoyer un message par token sur une connexion lente."""
+        buffer: list[str] = []
+        size = 0
+        last_flush = time.monotonic()
+
+        async def flush() -> None:
+            nonlocal buffer, size, last_flush
+            if buffer:
+                await ws.send(message("job.delta", {"job_id": job_id, "content": "".join(buffer)}))
+                buffer, size = [], 0
+            last_flush = time.monotonic()
+
+        async def on_delta(piece: str) -> None:
+            nonlocal size
+            buffer.append(piece)
+            size += len(piece)
+            if size >= STREAM_FLUSH_CHARS or time.monotonic() - last_flush >= STREAM_FLUSH_SECONDS:
+                await flush()
+
+        result = await self.engine.stream(request, timeout=timeout, on_delta=on_delta)
+        await flush()
+        return result
 
     # ------------------------------------------------------------------ modèles
     def _prepare(self, slug: str) -> None:

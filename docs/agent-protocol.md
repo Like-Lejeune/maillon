@@ -31,7 +31,8 @@ Chaque message est un objet JSON sur une trame texte :
 | `heartbeat` | Toutes les 10 s | `busy` (booléen), `accepting` (booléen), `job_id` en cours ou `null`, `gpu_util`, `vram_free_mb` |
 | `job.accepted` | À réception d'une tâche | `job_id` |
 | `job.chunk` | Pendant la génération, si `stream` est vrai | `job_id`, `index`, `content` |
-| `job.result` | Fin de tâche réussie | `job_id`, `content`, `finish_reason`, `prompt_tokens`, `completion_tokens` |
+| `job.delta` | Pendant une tâche en flux (`request.stream` vrai), entre `job.accepted` et `job.result` | `job_id`, `content` (morceau de texte ; l'agent regroupe les tokens, au plus toutes les 50 ms ou 200 caractères) |
+| `job.result` | Fin de tâche réussie (en flux : `content` reprend la réponse entière) | `job_id`, `content`, `finish_reason`, `prompt_tokens`, `completion_tokens` |
 | `job.error` | Échec de la tâche | `job_id`, `code`, `message`, `retryable` (booléen) |
 | `benchmark.result` | Fin d'un benchmark | `tokens_per_sec`, `model` |
 | `model.cached` | Modèle téléchargé et vérifié | `model`, `sha256` |
@@ -61,6 +62,14 @@ Chaque message est un objet JSON sur une trame texte :
 - Une tâche n'est confiée qu'à une machine qui a le modèle en cache.
 
 ## Règles
+
+- **Flux** : quand `request.stream` est vrai, l'agent relaie la réponse par
+  `job.delta` au fil de la génération. Dès qu'un morceau est parti chez le
+  client, une erreur ne déclenche plus de réattribution (le client recevrait
+  deux débuts de réponse). Un agent sans flux (0.4) reste servi : sa réponse
+  part d'un bloc.
+- **Client parti** : le serveur envoie `job.cancel` avec `reason: client_gone` ;
+  l'agent arrête la génération.
 
 - **Disponibilité** : l'agent envoie `accepting: false` hors des horaires
   choisis par le propriétaire, ou quand celui-ci utilise sa machine. Le serveur

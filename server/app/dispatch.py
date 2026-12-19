@@ -12,6 +12,14 @@ Pour une tâche, l'ordonnanceur :
 La durée facturable (compute_ms) est mesurée par le serveur, entre l'accusé de
 réception et le résultat ; l'agent ne déclare jamais sa propre durée.
 
+Flux (stream) : l'agent envoie des « job.delta » entre l'accusé et le résultat ;
+ils sont remis au client au fil de l'eau par une file (sink). Une fois qu'un
+morceau est parti chez le client, la tâche n'est plus réattribuée : le client
+ne doit pas recevoir deux débuts de réponse.
+
+Client parti en cours de route : l'essai est clos, la machine reçoit
+« job.cancel » et redevient libre aussitôt.
+
 Reprise automatique : si la machine tombe, ne répond pas, est occupée ou échoue
 d'une façon qui ne tient pas à la requête, la tâche est confiée à une autre
 machine, jamais deux fois la même, job_max_attempts essais au plus. Une requête
@@ -76,6 +84,7 @@ class _Running:
     accepted: asyncio.Event
     result: asyncio.Future
     accepted_at: float | None = None
+    sink: asyncio.Queue | None = None  # morceaux de réponse, en mode flux
 
 
 class Dispatcher:
@@ -84,10 +93,24 @@ class Dispatcher:
         self._hub = hub
         self._settings = settings
         self._running: dict[uuid.UUID, _Running] = {}
+        self._streamed: set[uuid.UUID] = set()  # tâches dont un morceau est déjà parti
         self._capacity = asyncio.Condition()
 
     # ------------------------------------------------------------ côté client
-    async def run(self, job_id: uuid.UUID, model_slug: str, request: dict) -> JobOutcome:
+    async def run(
+        self, job_id: uuid.UUID, model_slug: str, request: dict, sink: asyncio.Queue | None = None
+    ) -> JobOutcome:
+        try:
+            return await self._run(job_id, model_slug, request, sink)
+        except asyncio.CancelledError:
+            await asyncio.shield(
+                self._finish_job(job_id, "failed", "client_disconnected", "Le client s'est déconnecté.")
+            )
+            raise
+        finally:
+            self._streamed.discard(job_id)
+
+    async def _run(self, job_id, model_slug, request, sink) -> JobOutcome:
         loop = asyncio.get_running_loop()
         tried: list[uuid.UUID] = []
         last_failure: JobFailed | None = None
@@ -100,10 +123,10 @@ class Dispatcher:
             machine_id, attempt_id = claim
             tried.append(machine_id)
             try:
-                return await self._attempt(job_id, machine_id, attempt_id, model_slug, request)
+                return await self._attempt(job_id, machine_id, attempt_id, model_slug, request, sink)
             except JobFailed as failure:
                 last_failure = failure
-                if not failure.reassign:
+                if not failure.reassign or job_id in self._streamed:
                     break
                 logger.info("Tâche %s : essai %d en échec (%s), autre machine.", job_id, len(tried), failure.code)
 
@@ -122,10 +145,11 @@ class Dispatcher:
         raise last_failure
 
     async def _attempt(
-        self, job_id: uuid.UUID, machine_id: uuid.UUID, attempt_id: uuid.UUID, model_slug: str, request: dict
+        self, job_id: uuid.UUID, machine_id: uuid.UUID, attempt_id: uuid.UUID, model_slug: str, request: dict,
+        sink: asyncio.Queue | None = None,
     ) -> JobOutcome:
         loop = asyncio.get_running_loop()
-        running = _Running(machine_id, attempt_id, asyncio.Event(), loop.create_future())
+        running = _Running(machine_id, attempt_id, asyncio.Event(), loop.create_future(), sink=sink)
         self._running[job_id] = running
         try:
             sent = await self._hub.send(
@@ -163,6 +187,12 @@ class Dispatcher:
                     504, "server_error", "timeout", "La génération a dépassé le délai autorisé.", retryable=True,
                     message_en="Generation exceeded the allowed time.",
                 )
+        except asyncio.CancelledError:
+            # Le client est parti : on libère la machine et on lui dit d'arrêter.
+            if not running.result.done():
+                running.result.cancel()
+                await asyncio.shield(self._abandon(running, job_id))
+            raise
         finally:
             if self._running.get(job_id) is running:
                 del self._running[job_id]
@@ -190,6 +220,23 @@ class Dispatcher:
                 {"attempt": running.attempt_id},
             )
             await db.commit()
+
+    async def on_delta(self, machine_id: uuid.UUID, data: dict) -> None:
+        job_id = _job_id(data)
+        running = self._running.get(job_id) if job_id else None
+        if (
+            running is None or running.machine_id != machine_id or running.result.done()
+            or running.sink is None or not running.accepted.is_set()
+        ):
+            return
+        content = data.get("content")
+        if isinstance(content, str) and content:
+            self._streamed.add(job_id)
+            running.sink.put_nowait(content)
+
+    async def _abandon(self, running: _Running, job_id) -> None:
+        await self._fail_attempt(running, job_id, "failed", "Client déconnecté.")
+        await self._hub.send(running.machine_id, _message("job.cancel", {"job_id": str(job_id), "reason": "client_gone"}))
 
     async def on_result(self, machine_id: uuid.UUID, data: dict) -> None:
         job_id = _job_id(data)

@@ -57,6 +57,24 @@ class Handler(BaseHTTPRequestHandler):
         if delay:
             time.sleep(delay)
         content = f"[{model.stem}] Réponse à : {last}"
+        if body.get("stream"):
+            # Flux SSE comme llama-server : un morceau par mot, puis fin et usage.
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            words = content.split(" ")
+            pause = float(os.environ.get("FAKE_TOKEN_SECONDS", "0"))
+            for i, word in enumerate(words):
+                piece = word if i == 0 else " " + word
+                chunk = {"choices": [{"index": 0, "delta": {"content": piece}, "finish_reason": None}]}
+                self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode()); self.wfile.flush()
+                if pause:
+                    time.sleep(pause)
+            end = {"choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+                   "timings": {"prompt_n": len(last.split()) + 10, "predicted_n": len(words)}}
+            self.wfile.write(f"data: {json.dumps(end)}\n\n".encode())
+            self.wfile.write(b"data: [DONE]\n\n"); self.wfile.flush()
+            return
         self._json(200, {
             "choices": [{"index": 0, "message": {"role": "assistant", "content": content}, "finish_reason": "stop"}],
             "usage": {"prompt_tokens": len(last.split()) + 10, "completion_tokens": len(content.split())},

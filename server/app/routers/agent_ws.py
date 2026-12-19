@@ -163,6 +163,8 @@ async def agent_channel(websocket: WebSocket) -> None:
                         await dispatcher.on_capacity_changed()
                 elif kind == "job.accepted":
                     await dispatcher.on_accepted(machine_id, data or {})
+                elif kind == "job.delta":
+                    await dispatcher.on_delta(machine_id, data or {})
                 elif kind == "job.result":
                     await dispatcher.on_result(machine_id, data or {})
                 elif kind == "job.error":

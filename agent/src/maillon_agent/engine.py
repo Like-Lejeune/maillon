@@ -26,6 +26,7 @@ llama-server n'écoute que sur 127.0.0.1 : rien n'est exposé sur le réseau.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import shlex
@@ -173,6 +174,64 @@ class LlamaEngine:
             finish_reason=choice.get("finish_reason") or "stop",
             prompt_tokens=int(usage.get("prompt_tokens") or 0),
             completion_tokens=int(usage.get("completion_tokens") or 0),
+        )
+
+    async def stream(self, request: dict, timeout: float, on_delta) -> Completion:
+        """Réponse en flux : appelle on_delta(texte) pour chaque morceau, renvoie le bilan.
+
+        Les tokens viennent du dernier message de llama-server (usage, sinon timings) ;
+        à défaut, chaque morceau compte pour un token de sortie.
+        """
+        payload = {key: value for key, value in request.items() if key != "model"}
+        payload["stream"] = True
+        payload["stream_options"] = {"include_usage": True}
+        parts: list[str] = []
+        finish = "stop"
+        prompt_tokens = completion_tokens = chunks = 0
+        try:
+            async with httpx.AsyncClient(timeout=timeout) as http:
+                async with http.stream("POST", f"{self.base_url}/v1/chat/completions", json=payload) as response:
+                    if response.status_code >= 400:
+                        text = (await response.aread()).decode(errors="replace")[:300]
+                        if "out of memory" in text.lower():
+                            raise EngineError("out_of_memory", "Mémoire insuffisante pour ce modèle.")
+                        retryable = response.status_code >= 500
+                        raise EngineError("runtime_error" if retryable else "invalid_request", f"Moteur : {text}", retryable)
+                    async for line in response.aiter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        data = line[5:].strip()
+                        if data == "[DONE]":
+                            break
+                        try:
+                            event = json.loads(data)
+                        except ValueError:
+                            continue
+                        if "error" in event:
+                            raise EngineError("runtime_error", f"Moteur : {str(event['error'])[:200]}")
+                        for choice in event.get("choices") or []:
+                            piece = (choice.get("delta") or {}).get("content")
+                            if piece:
+                                parts.append(piece)
+                                chunks += 1
+                                await on_delta(piece)
+                            if choice.get("finish_reason"):
+                                finish = choice["finish_reason"]
+                        usage = event.get("usage") or {}
+                        timings = event.get("timings") or {}
+                        prompt_tokens = int(usage.get("prompt_tokens") or timings.get("prompt_n") or prompt_tokens)
+                        completion_tokens = int(
+                            usage.get("completion_tokens") or timings.get("predicted_n") or completion_tokens
+                        )
+        except httpx.TimeoutException as exc:
+            raise EngineError("runtime_error", "Le moteur n'a pas répondu à temps.") from exc
+        except httpx.HTTPError as exc:
+            raise EngineError("runtime_error", f"Moteur injoignable ({exc.__class__.__name__}).") from exc
+        return Completion(
+            content="".join(parts),
+            finish_reason=finish,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens or chunks,
         )
 
     async def stop(self) -> None:

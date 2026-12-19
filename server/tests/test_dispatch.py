@@ -183,15 +183,13 @@ async def test_request_is_served_by_a_remote_machine(client, live_server, runnin
     assert machine["current_job_id"] is None and machine["jobs_succeeded"] == 1
 
 
-async def test_unknown_model_and_streaming_are_refused(client, live_server, running_app):
+async def test_unknown_model_is_refused(client, live_server, running_app):
     await add_model(running_app)
     key = await client_key(client)
     unknown = await client.post(
         "/v1/chat/completions", json={"model": "inconnu", "messages": [{"role": "user", "content": "x"}]}, headers=bearer(key)
     )
     assert unknown.status_code == 404 and unknown.json()["error"]["code"] == "model_not_found"
-    streamed = await complete(client, key, stream=True)
-    assert streamed.status_code == 400 and streamed.json()["error"]["code"] == "stream_not_supported"
 
 
 async def test_no_machine_gives_503_no_capacity(client, running_app):

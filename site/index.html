@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maillon</title>
+<meta name="claude:search" content="Site vitrine de Maillon, un réseau de calcul pour l'intelligence artificielle qui relie des ordinateurs inutilisés et vend leur puissance par une API compatible OpenAI, payée en FCFA. On y découvre le concept, une démonstration de réponse en flux, les publics (fournisseurs, développeurs, entreprises), les cas d'usage, le code d'exemple, le modèle économique, la feuille de route, une FAQ et un formulaire de contact. Page sombre bleu nuit avec turquoise et ambre, carte animée du réseau, bilingue français et anglais.">
+<meta name="description" content="Maillon relie les ordinateurs inutilisés en un réseau de calcul IA. Une API compatible OpenAI, payée en FCFA. Chaque machine compte.">
+<meta name="theme-color" content="#0a1120">
+<meta property="og:title" content="Maillon — Chaque machine compte.">
+<meta property="og:description" content="Le calcul IA fourni par un réseau d'ordinateurs, payé en FCFA.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 80'%3E%3Cdefs%3E%3CclipPath id='b'%3E%3Crect x='80' y='40' width='60' height='44'/%3E%3C/clipPath%3E%3C/defs%3E%3Crect x='92' y='8' width='120' height='64' rx='32' fill='none' stroke='%23fbbf24' stroke-width='16'/%3E%3Crect x='8' y='8' width='120' height='64' rx='32' fill='none' stroke='%232dd4bf' stroke-width='16'/%3E%3Crect x='92' y='8' width='120' height='64' rx='32' fill='none' stroke='%23fbbf24' stroke-width='16' clip-path='url(%23b)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Maillon","slogan":"Chaque machine compte.","description":"Réseau de calcul pour l'intelligence artificielle, conçu au Cameroun."}</script>
+<style>
+/* Charte Maillon : nuit, turquoise (le premier maillon), ambre (le second, l'argent et l'énergie). Thème sombre dans les deux modes. */
+:root{color-scheme:dark;--night:#0a1120;--night2:#10233a;--raised:#131f33;--line:rgba(148,163,184,.22);--ink:#eef3f8;--muted:#a3b2c4;--teal:#2dd4bf;--teal-deep:#0f766e;--teal-soft:rgba(45,212,191,.13);--amber:#fbbf24;--on-amber:#0a1120;--on-teal:#062a26;--coral:#fb7185;--paper:#f6f6f3;--paper-ink:#16181d;--paper-muted:#565c68;--teal-ink:#0e6b62;--amber-ink:#92400e}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--night);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0;letter-spacing:-.02em}
+h2{font-size:clamp(32px,4.2vw,50px);font-weight:800}
+h3{font-size:21px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+p{margin:0}a{color:var(--teal)}
+.band{padding-block:clamp(56px,8vw,110px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+.lead{font-size:clamp(17px,1.6vw,20px);color:var(--muted);max-width:60ch;margin-top:16px}
+.kick{color:var(--teal);font-weight:700;font-size:16px;margin-bottom:14px;display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 24px;border-radius:999px;font:600 16px Inter,sans-serif;text-decoration:none;border:2px solid transparent;cursor:pointer;transition:transform .15s,background .15s}
+.btn:hover{transform:translateY(-2px)}.btn.amber{background:var(--amber);color:var(--on-amber)}.btn.teal{background:var(--teal);color:var(--on-teal)}.btn.ghost{border-color:var(--line);color:var(--ink);background:transparent}.btn.ghost:hover{border-color:var(--teal)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:3px;border-radius:6px}
+.paper{background:var(--paper);color:var(--paper-ink)}.paper .lead{color:var(--paper-muted)}.paper .kick{color:var(--teal-ink)}.paper a{color:var(--teal-ink)}
+.ico{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a href="#concept" class="skip">Aller au contenu</a>
+
+<style>
+.skip{position:absolute;left:-999px;top:8px;background:var(--amber);color:var(--on-amber);padding:10px 16px;border-radius:8px;z-index:99}.skip:focus{left:16px}
+header.top{position:sticky;top:0;z-index:50;background:rgba(10,17,32,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:20px;min-height:68px;padding-inline:max(5vw,16px);max-width:none}
+.logo{display:inline-flex;line-height:0;flex:none}
+nav.menu{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav.menu a{color:var(--muted);text-decoration:none;font-size:15px;font-weight:500;padding:10px 10px;border-radius:8px}
+nav.menu a:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+.top .act{display:flex;gap:10px;align-items:center}
+.lang{background:none;border:1px solid var(--line);color:var(--ink);font:600 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:999px;cursor:pointer}
+.lang:hover{border-color:var(--teal)}
+.top .btn{min-height:42px;padding:0 18px;font-size:15px}
+.burger{display:none;background:none;border:1px solid var(--line);color:var(--ink);width:44px;height:44px;border-radius:10px;cursor:pointer}
+@media(max-width:1180px){nav.menu{display:none;position:absolute;top:68px;left:0;right:0;flex-direction:column;background:var(--night);border-bottom:1px solid var(--line);padding:12px max(5vw,16px) 20px}nav.menu.open{display:flex}nav.menu a{padding:12px 10px;font-size:17px}.burger{display:inline-grid;place-items:center;margin-left:auto}.top .act{margin-left:0}}
+@media(max-width:520px){.top .act .btn{display:none}}
+</style>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#accueil" aria-label="Maillon, accueil">
+      <svg viewBox="0 0 507 80" height="30" width="190" role="img" aria-label="Maillon"><defs><clipPath id="lb"><rect x="80" y="40" width="60" height="44"/></clipPath></defs><rect x="92" y="8" width="120" height="64" rx="32" fill="none" stroke="#fbbf24" stroke-width="16"/><rect x="8" y="8" width="120" height="64" rx="32" fill="none" stroke="#2dd4bf" stroke-width="16"/><rect x="92" y="8" width="120" height="64" rx="32" fill="none" stroke="#fbbf24" stroke-width="16" clip-path="url(#lb)"/><path d="M252.078125 66.0H264.5234375V43.4296875C264.5234375 39.52734375 264.20703125 31.30078125 264.06640625 24.41015625C265.859375 31.79296875 268.00390625 39.5625 269.234375 43.4296875L276.79296875 66.0H287.1640625L294.6171875 43.4296875C295.8828125 39.421875 298.09765625 31.30078125 299.8203125 23.8125C299.6796875 30.87890625 299.36328125 39.45703125 299.36328125 43.4296875V66.0H311.84375V13.6171875H292.47265625L285.8984375 34.0078125C284.84375 37.59375 283.2265625 45.1171875 282.03125 51.375C280.80078125 45.1171875 279.18359375 37.59375 278.09375 34.0078125L271.4140625 13.6171875H252.078125Z M329.52875 66.703125C334.97796875 66.703125 338.77484375 64.5234375 340.919375 60.48046875H341.23578125V66.0H352.76703125V39.31640625C352.76703125 30.87890625 345.0678125 26.203125 335.294375 26.203125C325.450625 26.203125 319.263125 30.80859375 317.71625 37.5234375L328.825625 38.96484375C329.49359375 36.50390625 331.77875 34.921875 335.18890625 34.921875C338.52875 34.921875 340.53265625 36.46875 340.53265625 39.17578125V39.31640625C340.53265625 41.7421875 337.86078125 42.234375 331.21625 42.796875C323.2709375 43.46484375 316.59125 46.3828125 316.59125 55.1015625C316.59125 62.87109375 321.97015625 66.703125 329.52875 66.703125ZM333.2553125 58.58203125C330.3021875 58.58203125 328.1928125 57.17578125 328.1928125 54.5390625C328.1928125 51.9375 330.231875 50.390625 333.85296875 49.86328125C336.138125 49.51171875 339.231875 48.984375 340.638125 48.24609375V52.0078125C340.638125 55.875 337.36859375 58.58203125 333.2553125 58.58203125Z M359.448125 66.0H371.71765625V26.6953125H359.448125ZM365.5653125 22.08984375C369.0809375 22.08984375 371.92859375 19.453125 371.92859375 16.18359375C371.92859375 12.9140625 369.0809375 10.27734375 365.5653125 10.27734375C362.08484375 10.27734375 359.2371875 12.9140625 359.2371875 16.18359375C359.2371875 19.453125 362.08484375 22.08984375 365.5653125 22.08984375Z M390.66828125 13.6171875H378.39875V66.0H390.66828125Z M409.61890625 13.6171875H397.349375V66.0H409.61890625Z M434.54609375 66.73828125C446.815625 66.73828125 454.26875 58.58203125 454.26875 46.48828125C454.26875 34.359375 446.815625 26.203125 434.54609375 26.203125C422.24140625 26.203125 414.78828125 34.359375 414.78828125 46.48828125C414.78828125 58.58203125 422.24140625 66.73828125 434.54609375 66.73828125ZM434.54609375 57.3515625C429.83515625 57.3515625 427.30390625 52.95703125 427.30390625 46.41796875C427.30390625 39.84375 429.83515625 35.58984375 434.54609375 35.58984375C439.25703125 35.58984375 441.78828125 39.84375 441.78828125 46.41796875C441.78828125 52.95703125 439.25703125 57.3515625 434.54609375 57.3515625Z M471.70765625 43.5703125C471.70765625 39.0 474.4146875 36.29296875 478.4225 36.29296875C482.4303125 36.29296875 484.8209375 38.9296875 484.8209375 43.359375V66.0H497.09046875V40.96875C497.09046875 32.07421875 491.7115625 26.203125 483.485 26.203125C477.12171875 26.203125 473.25453125 29.71875 471.1803125 35.16796875L470.969375 26.6953125H459.438125V66.0H471.70765625Z" fill="#eef3f8"/></svg>
+    </a>
+    <nav class="menu" id="menu" aria-label="Navigation principale">
+      <a href="#concept" data-i18n="nav.concept">Le concept</a>
+      <a href="#fonctionnement" data-i18n="nav.how">Fonctionnement</a>
+      <a href="#demo" data-i18n="nav.demo">Démo</a>
+      <a href="#pour-qui" data-i18n="nav.who">Pour qui</a>
+      <a href="#developpeurs" data-i18n="nav.dev">Développeurs</a>
+      <a href="#tarifs" data-i18n="nav.price">Modèle</a>
+      <a href="#feuille-de-route" data-i18n="nav.road">Feuille de route</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <button class="burger" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="act">
+      <button class="lang" id="lang" lang="en" aria-label="Switch to English">EN</button>
+      <a class="btn amber" href="#contact" data-i18n="cta.contact">Nous contacter</a>
+    </div>
+  </div>
+</header>
+
+<style>
+.hero{position:relative;overflow:hidden;padding-inline:max(5vw,16px);background:radial-gradient(900px 600px at 80% 20%,rgba(45,212,191,.16),transparent 65%),linear-gradient(135deg,var(--night),var(--night2));padding-block:clamp(40px,6vw,80px) clamp(48px,7vw,96px)}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(148,163,184,.13) 1.4px,transparent 1.6px) 0 0/40px 40px;pointer-events:none}
+.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(46px,7vw,92px);font-weight:800;letter-spacing:-.035em;line-height:.98}
+.hero .lead{font-size:clamp(18px,1.8vw,22px);color:#c6d2df;margin-top:22px}
+.hero .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px;padding:0;list-style:none}
+.chips li{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+.chips li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--teal)}
+.chips li:nth-child(2)::before{background:var(--amber)}
+.netbox{position:relative;aspect-ratio:1/0.92;width:100%}
+#net{width:100%;height:100%;display:block}
+.netcap{position:absolute;left:0;bottom:-4px;font-size:13px;color:var(--muted)}
+@media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.netbox{aspect-ratio:1/.8;max-width:620px;margin-inline:auto}}
+</style>
+<section class="hero" id="accueil">
+  <div class="wrap">
+    <div>
+      <h1 data-i18n="hero.title">Chaque machine compte.</h1>
+      <p class="lead" data-i18n="hero.lead">Maillon relie les ordinateurs inutilisés — PC de bureau, salles informatiques, machines de jeu — en un réseau de calcul pour l'intelligence artificielle. Les entreprises et les développeurs l'utilisent comme l'API d'OpenAI, et paient en FCFA.</p>
+      <div class="btns">
+        <a class="btn amber" href="#contact" data-profil="fournisseur" data-i18n="hero.cta1">Devenir fournisseur</a>
+        <a class="btn ghost" href="#developpeurs" data-i18n="hero.cta2">Utiliser l'API</a>
+      </div>
+      <ul class="chips">
+        <li data-i18n="hero.chip1">Compatible OpenAI</li>
+        <li data-i18n="hero.chip2">Payé en FCFA, mobile money</li>
+        <li data-i18n="hero.chip3">Conçu au Cameroun</li>
+      </ul>
+    </div>
+    <div class="netbox">
+      <canvas id="net" aria-label="Carte animée : des machines s'allument à travers l'Afrique et des requêtes circulent entre elles" role="img"></canvas>
+      <span class="netcap" data-i18n="hero.cap">Illustration de la vision : le réseau à l'échelle du continent.</span>
+    </div>
+  </div>
+</section>
+
+<style>
+.marquee{background:var(--amber);color:var(--on-amber);overflow:hidden;white-space:nowrap;padding-block:16px;font-weight:700;font-size:18px}
+.marquee .track{display:inline-flex;gap:44px;padding-left:44px;animation:defile 38s linear infinite}
+.marquee span{display:inline-flex;align-items:center;gap:44px}
+.marquee span::after{content:"";width:22px;height:12px;border:3px solid currentColor;border-radius:999px}
+@keyframes defile{to{transform:translateX(-50%)}}
+</style>
+<div class="marquee" aria-hidden="true"><div class="track" id="track"></div></div>
+
+<style>
+#concept h2{max-width:20ch}
+.probs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:44px}
+.prob{background:#fff;border:1px solid #e2e2dc;border-radius:20px;padding:28px}
+.prob .ico{width:34px;height:34px;color:#a3261b}
+.prob h3{margin:18px 0 10px}
+.prob p{color:var(--paper-muted);font-size:16px}
+.turn{margin-top:44px;display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center;background:var(--night);color:var(--ink);border-radius:24px;padding:clamp(24px,4vw,40px)}
+.turn strong{font-size:clamp(24px,3vw,34px);line-height:1.15;font-weight:800;display:block}
+.turn p{color:var(--muted);margin-top:8px}
+.turn svg{width:120px;height:auto}
+@media(max-width:820px){.probs{grid-template-columns:1fr}.turn{grid-template-columns:1fr}}
+</style>
+<section class="band paper" id="concept">
+  <div class="wrap">
+    <span class="kick" data-i18n="pb.kick">Le constat</span>
+    <h2 data-i18n="pb.title">L'IA change le travail. En Afrique, elle reste hors de portée.</h2>
+    <p class="lead" data-i18n="pb.lead">Les grands services d'IA sont pensés pour d'autres marchés. Pour une PME, une microfinance ou une université, trois obstacles reviennent sans cesse.</p>
+    <div class="probs">
+      <article class="prob">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></svg>
+        <h3 data-i18n="pb.1t">Payée en dollars</h3>
+        <p data-i18n="pb.1p">Il faut une carte bancaire internationale, souvent refusée, et des factures en devises.</p>
+      </article>
+      <article class="prob">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+        <h3 data-i18n="pb.2t">Des données qui partent</h3>
+        <p data-i18n="pb.2p">Les dossiers des clients sont envoyés sur des serveurs à l'étranger, hors de tout contrôle local.</p>
+      </article>
+      <article class="prob">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1-3 2.3 1 2 3 2.4 3 1.1 3 2.4-1.3 2.4-3 2.4-3-1.1-3-2.5"/></svg>
+        <h3 data-i18n="pb.3t">Trop chère pour l'essentiel</h3>
+        <p data-i18n="pb.3p">Résumer, classer, extraire : ces tâches simples sont facturées au prix des plus gros modèles.</p>
+      </article>
+    </div>
+    <div class="turn">
+      <svg viewBox="0 0 220 80" aria-hidden="true"><defs><clipPath id="tb"><rect x="80" y="40" width="60" height="44"/></clipPath></defs><rect x="92" y="8" width="120" height="64" rx="32" fill="none" stroke="#fbbf24" stroke-width="16"/><rect x="8" y="8" width="120" height="64" rx="32" fill="none" stroke="#2dd4bf" stroke-width="16"/><rect x="92" y="8" width="120" height="64" rx="32" fill="none" stroke="#fbbf24" stroke-width="16" clip-path="url(#tb)"/></svg>
+      <div>
+        <strong data-i18n="pb.turn">Pourtant, chaque soir, des millions d'ordinateurs s'éteignent ou restent sans rien faire.</strong>
+        <p data-i18n="pb.turnp">Maillon transforme cette puissance qui dort en un service d'IA local, abordable et payé en FCFA.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:48px;counter-reset:s}
+.step{position:relative;background:var(--raised);border:1px solid var(--line);border-radius:22px;padding:30px}
+.step .num{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--teal);color:var(--on-teal);font-weight:800;font-size:20px}
+.step:nth-child(2) .num{background:var(--amber);color:var(--on-amber)}
+.step h3{margin:20px 0 10px}
+.step p{color:var(--muted);font-size:16px}
+.step ul{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:15px;color:#c6d2df}
+.step li{display:flex;gap:10px}.step li::before{content:"";flex:none;width:8px;height:8px;margin-top:.55em;border-radius:50%;background:var(--teal)}
+.flow{margin-top:40px;display:grid;grid-template-columns:repeat(5,auto);align-items:center;justify-content:center;gap:clamp(8px,2vw,22px);font-weight:600;font-size:15px}
+.flow b{background:var(--teal-soft);border:1px solid rgba(45,212,191,.4);padding:10px 16px;border-radius:999px;font-weight:600;white-space:nowrap}
+.flow i{width:40px;height:2px;background:linear-gradient(90deg,var(--teal),var(--amber));position:relative}
+.flow i::after{content:"";position:absolute;top:-4px;left:0;width:10px;height:10px;border-radius:50%;background:var(--amber);animation:va 1.6s linear infinite}
+@keyframes va{to{left:calc(100% - 10px)}}
+@media(max-width:900px){.steps{grid-template-columns:1fr}.flow{grid-template-columns:1fr;justify-items:center}.flow i{width:2px;height:26px;background:linear-gradient(var(--teal),var(--amber))}.flow i::after{left:-4px;animation:vb 1.6s linear infinite}@keyframes vb{from{top:0}to{top:calc(100% - 10px)}}}
+</style>
+<section class="band" id="fonctionnement">
+  <div class="wrap">
+    <span class="kick" data-i18n="how.kick">Fonctionnement</span>
+    <h2 data-i18n="how.title">Trois maillons, une chaîne.</h2>
+    <p class="lead" data-i18n="how.lead">Un petit logiciel sur chaque machine, un répartiteur au centre, une API pour les clients. Personne ne prend le contrôle des ordinateurs : ils reçoivent des tâches et renvoient des résultats.</p>
+    <div class="steps">
+      <article class="step">
+        <span class="num">1</span>
+        <h3 data-i18n="how.1t">Le propriétaire installe l'agent</h3>
+        <p data-i18n="how.1p">L'agent mesure la machine, l'inscrit et télécharge les modèles qu'elle peut faire tourner.</p>
+        <ul><li data-i18n="how.1a">Avec ou sans carte graphique</li><li data-i18n="how.1b">Il choisit ses horaires, ou « seulement quand je n'utilise pas mon PC »</li><li data-i18n="how.1c">Windows et Linux</li></ul>
+      </article>
+      <article class="step">
+        <span class="num">2</span>
+        <h3 data-i18n="how.2t">Le réseau répartit le travail</h3>
+        <p data-i18n="how.2p">Chaque requête part vers une machine libre, capable et fiable : d'abord les plus rapides, les autres prennent le relais.</p>
+        <ul><li data-i18n="how.2a">Machine déconnectée ? La tâche repart ailleurs</li><li data-i18n="how.2b">Le travail est mesuré par le serveur, pas déclaré par la machine</li><li data-i18n="how.2c">Gros volumes traités en parallèle</li></ul>
+      </article>
+      <article class="step">
+        <span class="num">3</span>
+        <h3 data-i18n="how.3t">Le client reçoit sa réponse</h3>
+        <p data-i18n="how.3p">Par une API compatible OpenAI : un code existant fonctionne en changeant une adresse et une clé.</p>
+        <ul><li data-i18n="how.3a">Réponse mot par mot (streaming)</li><li data-i18n="how.3b">Crédits prépayés, débités au token</li><li data-i18n="how.3c">Messages d'erreur en français ou en anglais</li></ul>
+      </article>
+    </div>
+    <div class="flow" aria-hidden="true">
+      <b data-i18n="how.f1">PC du propriétaire</b><i></i><b>Maillon</b><i></i><b data-i18n="how.f3">Application du client</b>
+    </div>
+  </div>
+</section>
+
+<style>
+#demo{background:linear-gradient(180deg,var(--night2),var(--night))}
+.demo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;margin-top:40px;align-items:start}
+.tasks{display:flex;flex-wrap:wrap;gap:10px}
+.task{background:transparent;border:1px solid var(--line);color:var(--ink);font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;cursor:pointer}
+.task[aria-pressed=true]{background:var(--teal);color:var(--on-teal);border-color:var(--teal)}
+.demo label{display:block;font-weight:600;font-size:15px;margin:22px 0 8px}
+.demo textarea{width:100%;min-height:170px;resize:vertical;background:var(--raised);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;font:16px/1.5 Inter,sans-serif}
+.demo .btn{margin-top:16px}
+.term{background:#070c17;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.45)}
+.term .bar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#111b2d;font-size:13px;color:var(--muted)}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#fb7185}.term .bar i+i{background:#fbbf24}.term .bar i+i+i{background:#34d399}
+.term .bar span{margin-left:10px}
+.term pre{margin:0;padding:20px;min-height:270px;font:15px/1.7 "DejaVu Sans Mono",ui-monospace,Menlo,Consolas,monospace;color:#d8e2ee;white-space:pre-wrap}
+.term .meta{display:flex;flex-wrap:wrap;gap:8px 18px;padding:14px 20px;border-top:1px solid var(--line);font-size:14px;color:var(--muted);min-height:52px;align-items:center}
+.term .meta b{color:var(--teal);font-weight:600}
+.cur{display:inline-block;width:.6em;height:1.1em;background:var(--teal);vertical-align:-.2em;animation:cl 1s steps(1) infinite}
+@keyframes cl{50%{opacity:0}}
+.note{font-size:14px;color:var(--muted);margin-top:12px}
+@media(max-width:900px){.demo{grid-template-columns:1fr}}
+</style>
+<section class="band" id="demo">
+  <div class="wrap">
+    <span class="kick" data-i18n="demo.kick">Démonstration</span>
+    <h2 data-i18n="demo.title">Une tâche, une machine, une réponse en flux.</h2>
+    <p class="lead" data-i18n="demo.lead">Choisissez une tâche et envoyez-la : vous voyez ce que vit un client de Maillon, de la requête à la réponse qui s'écrit mot par mot.</p>
+    <div class="demo">
+      <div>
+        <div class="tasks" role="group" aria-label="Type de tâche" id="tasks"></div>
+        <label for="ask" data-i18n="demo.label">Votre demande</label>
+        <textarea id="ask"></textarea>
+        <button class="btn amber" id="send" data-i18n="demo.send">Envoyer au réseau</button>
+      </div>
+      <div class="term" aria-live="polite">
+        <div class="bar"><i></i><i></i><i></i><span>POST /v1/chat/completions · stream: true</span></div>
+        <pre id="out"></pre>
+        <div class="meta" id="meta"></div>
+      </div>
+    </div>
+    <p class="note" data-i18n="demo.note">Démonstration simulée dans votre navigateur : les réponses et les machines affichées sont des exemples.</p>
+  </div>
+</section>
+
+<style>
+.tabs{display:flex;flex-wrap:wrap;gap:10px;margin-top:36px}
+.tab{background:#fff;border:1px solid #d9d9d2;color:var(--paper-ink);font:700 16px Inter,sans-serif;min-height:48px;padding:0 22px;border-radius:999px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--paper-ink);color:#fff;border-color:var(--paper-ink)}
+.panel{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:32px;margin-top:26px;background:#fff;border:1px solid #e2e2dc;border-radius:24px;padding:clamp(24px,4vw,44px);align-items:center}
+.panel[hidden]{display:none}
+.panel h3{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em}
+.panel p{color:var(--paper-muted);margin-top:12px}
+.panel ul{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px}
+.panel li{display:flex;gap:12px;align-items:flex-start}
+.panel li svg{color:var(--teal-ink);width:22px;height:22px;margin-top:2px}
+.panel .btn{margin-top:26px}
+.panel figure{margin:0;background:var(--night);border-radius:20px;padding:26px;color:var(--ink)}
+.panel figure strong{display:block;font-size:44px;font-weight:800;color:var(--amber);line-height:1}
+.panel figure span{display:block;color:var(--muted);margin-top:8px;font-size:15px}
+.panel figure hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+@media(max-width:860px){.panel{grid-template-columns:1fr}}
+</style>
+<section class="band paper" id="pour-qui">
+  <div class="wrap">
+    <span class="kick" data-i18n="who.kick">Pour qui</span>
+    <h2 data-i18n="who.title">Un réseau, trois façons d'y gagner.</h2>
+    <div class="tabs" role="tablist" aria-label="Publics">
+      <button class="tab" role="tab" id="t-four" aria-controls="p-four" aria-selected="true" data-i18n="who.t1">Fournisseurs</button>
+      <button class="tab" role="tab" id="t-dev" aria-controls="p-dev" aria-selected="false" data-i18n="who.t2">Développeurs</button>
+      <button class="tab" role="tab" id="t-ent" aria-controls="p-ent" aria-selected="false" data-i18n="who.t3">Entreprises</button>
+    </div>
+    <div class="panel" role="tabpanel" id="p-four" aria-labelledby="t-four">
+      <div>
+        <h3 data-i18n="who.1t">Votre ordinateur travaille pendant que vous dormez.</h3>
+        <p data-i18n="who.1p">Particuliers, cybercafés, écoles, salles de jeu, bureaux : chaque machine inscrite reçoit des tâches et rapporte une part de ce que paient les clients.</p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span data-i18n="who.1a">80 % de chaque tâche vous revient, versés en mobile money.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span data-i18n="who.1b">Vous fixez les horaires ; la machine se met en pause dès que vous l'utilisez.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span data-i18n="who.1c">Pas besoin d'une machine puissante : 4 cœurs et 8 Go de mémoire suffisent pour les modèles légers.</span></li>
+        </ul>
+        <a class="btn teal" href="#contact" data-profil="fournisseur" data-i18n="who.1cta">Inscrire mes machines</a>
+      </div>
+      <figure>
+        <strong>80 %</strong><span data-i18n="who.1f1">de chaque tâche pour le propriétaire de la machine</span><hr>
+        <strong style="color:var(--teal)">4 · 8 · 20</strong><span data-i18n="who.1f2">cœurs, Go de mémoire, Go de disque libres : le minimum pour participer</span>
+      </figure>
+    </div>
+    <div class="panel" role="tabpanel" id="p-dev" aria-labelledby="t-dev" hidden>
+      <div>
+        <h3 data-i18n="who.2t">L'API que vous connaissez, payée en FCFA.</h3>
+        <p data-i18n="who.2p">Bots WhatsApp, assistants, outils internes : gardez votre code OpenAI, changez l'adresse et la clé, rechargez en mobile money.</p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span data-i18n="who.2a">Compatible avec les SDK OpenAI officiels (Python, JavaScript).</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span data-i18n="who.2b">Réponses en flux, usage détaillé, erreurs claires en français ou en anglais.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span data-i18n="who.2c">Crédits prépayés : vous ne payez que ce que vous consommez, sans carte en dollars.</span></li>
+        </ul>
+        <a class="btn teal" href="#developpeurs" data-i18n="who.2cta">Voir le code</a>
+      </div>
+      <figure>
+        <strong>3</strong><span data-i18n="who.2f1">lignes à changer dans un code OpenAI existant</span><hr>
+        <strong style="color:var(--teal)">FCFA</strong><span data-i18n="who.2f2">recharge en mobile money, débit au token</span>
+      </figure>
+    </div>
+    <div class="panel" role="tabpanel" id="p-ent" aria-labelledby="t-ent" hidden>
+      <div>
+        <h3 data-i18n="who.3t">Vos PC déjà payés deviennent votre IA privée.</h3>
+        <p data-i18n="who.3p">Banques, microfinances, universités, administrations : vos ordinateurs traitent vos dossiers la nuit, sans que vos données quittent vos murs.</p>
+        <ul>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span data-i18n="who.3a">Réseau privé : vos tâches ne vont qu'à vos propres machines.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span data-i18n="who.3b">Traitements en lot : réclamations, dossiers de crédit, rapports, courriers.</span></li>
+          <li><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span data-i18n="who.3c">Accompagnement au déploiement et au choix des modèles.</span></li>
+        </ul>
+        <a class="btn teal" href="#contact" data-profil="entreprise" data-i18n="who.3cta">Devenir entreprise pilote</a>
+      </div>
+      <figure>
+        <strong style="color:var(--teal)">0</strong><span data-i18n="who.3f1">donnée envoyée hors de l'entreprise en réseau privé</span><hr>
+        <strong data-i18n="who.3f2t">Pilotes</strong><span data-i18n="who.3f2">ouverts aux premières entreprises — le réseau privé est en préparation</span>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<style>
+.uses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:44px}
+.use{background:var(--raised);border:1px solid var(--line);border-radius:18px;padding:22px;transition:border-color .2s,transform .2s}
+.use:hover{border-color:var(--teal);transform:translateY(-3px)}
+.use h3{font-size:19px}
+.use p{color:var(--muted);font-size:15px;margin-top:8px}
+.use .ex{display:block;margin-top:14px;font-size:14px;color:#c6d2df;border-left:3px solid var(--amber);padding-left:10px}
+.tag{display:inline-block;margin-top:14px;font-size:13px;font-weight:600;color:var(--teal);background:var(--teal-soft);border-radius:999px;padding:3px 10px}
+.soon{margin-top:40px;display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;border:1px dashed rgba(251,191,36,.55);border-radius:20px;padding:22px 26px}
+.soon b{color:var(--amber);font-size:18px}
+.soon ul{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0;padding:0}
+.soon li{background:rgba(251,191,36,.12);color:#fde7a8;border-radius:999px;padding:6px 14px;font-size:15px}
+@media(max-width:1000px){.uses{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.uses{grid-template-columns:1fr}.soon{grid-template-columns:1fr}}
+</style>
+<section class="band" id="usages">
+  <div class="wrap">
+    <span class="kick" data-i18n="use.kick">Cas d'usage</span>
+    <h2 data-i18n="use.title">Les tâches répétitives, en grand volume, pour beaucoup moins cher.</h2>
+    <p class="lead" data-i18n="use.lead">Les modèles légers excellent sur les tâches bien cadrées. C'est là que Maillon fait gagner le plus de temps et d'argent.</p>
+    <div class="uses" id="uses"></div>
+    <div class="soon">
+      <b data-i18n="use.soon">Bientôt sur le réseau</b>
+      <ul>
+        <li data-i18n="use.s1">Transcription des notes vocales et des appels</li>
+        <li data-i18n="use.s2">Lecture des documents scannés</li>
+        <li data-i18n="use.s3">Recherche dans vos documents</li>
+        <li data-i18n="use.s4">Rapports de centaines de pages</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+#developpeurs{background:var(--night2)}
+.dev{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;margin-top:40px;align-items:start}
+.feat{list-style:none;padding:0;margin:0;display:grid;gap:18px}
+.feat li{display:grid;grid-template-columns:auto 1fr;gap:14px}
+.feat .ico{color:var(--teal);margin-top:2px}
+.feat b{display:block;font-size:17px}
+.feat span{color:var(--muted);font-size:15px}
+.code{background:#070c17;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.code .head{display:flex;align-items:center;gap:6px;padding:8px;background:#111b2d;flex-wrap:wrap}
+.lng{background:none;border:0;color:var(--muted);font:600 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:10px;cursor:pointer}
+.lng[aria-selected=true]{background:rgba(255,255,255,.08);color:var(--ink)}
+.copy{margin-left:auto;background:var(--teal);color:var(--on-teal);border:0;font:600 14px Inter,sans-serif;min-height:40px;padding:0 16px;border-radius:10px;cursor:pointer}
+.code pre{margin:0;padding:22px;overflow-x:auto;font:14.5px/1.7 "DejaVu Sans Mono",ui-monospace,Menlo,Consolas,monospace;color:#d8e2ee}
+.k{color:#c084fc}.s{color:#fbbf24}.f{color:#5eead4}.c{color:#64748b}
+@media(max-width:900px){.dev{grid-template-columns:1fr}}
+</style>
+<section class="band" id="developpeurs">
+  <div class="wrap">
+    <span class="kick" data-i18n="dev.kick">Développeurs</span>
+    <h2 data-i18n="dev.title">Changez l'adresse. Gardez votre code.</h2>
+    <p class="lead" data-i18n="dev.lead">Maillon parle le même langage que l'API d'OpenAI. Les SDK officiels fonctionnent tels quels, en streaming comme en réponse complète.</p>
+    <div class="dev">
+      <ul class="feat">
+        <li><svg class="ico" viewBox="0 0 24 24"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg><div><b data-i18n="dev.f1t">Compatible OpenAI</b><span data-i18n="dev.f1">/v1/chat/completions et /v1/models, mêmes formats de requête et de réponse.</span></div></li>
+        <li><svg class="ico" viewBox="0 0 24 24"><path d="M4 12h4l3-7 4 14 3-7h2"/></svg><div><b data-i18n="dev.f2t">Réponses en flux</b><span data-i18n="dev.f2">stream: true, avec l'usage en fin de flux si vous le demandez.</span></div></li>
+        <li><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg><div><b data-i18n="dev.f3t">Crédits en FCFA</b><span data-i18n="dev.f3">Solde prépayé, débit au token, historique détaillé dans votre espace.</span></div></li>
+        <li><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg><div><b data-i18n="dev.f4t">Fiable par conception</b><span data-i18n="dev.f4">Machine perdue avant la réponse : la tâche repart ailleurs, automatiquement.</span></div></li>
+        <li><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg><div><b data-i18n="dev.f5t">Erreurs lisibles</b><span data-i18n="dev.f5">Codes stables (insufficient_credits, no_capacity…) et messages en français ou en anglais.</span></div></li>
+      </ul>
+      <div class="code">
+        <div class="head" role="tablist" aria-label="Langage">
+          <button class="lng" role="tab" aria-selected="true" data-l="py">Python</button>
+          <button class="lng" role="tab" aria-selected="false" data-l="js">JavaScript</button>
+          <button class="lng" role="tab" aria-selected="false" data-l="sh">curl</button>
+          <button class="copy" id="copy" data-i18n="dev.copy">Copier</button>
+        </div>
+        <pre id="snippet"></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.whys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-top:44px;background:#e2e2dc;border:1px solid #e2e2dc;border-radius:22px;overflow:hidden}
+.why{background:#fff;padding:30px}
+.why .ico{width:32px;height:32px;color:var(--teal-ink)}
+.why:nth-child(3n+2) .ico{color:var(--amber-ink)}
+.why h3{margin:16px 0 8px}
+.why p{color:var(--paper-muted);font-size:16px}
+@media(max-width:900px){.whys{grid-template-columns:1fr}}
+</style>
+<section class="band paper" id="pourquoi">
+  <div class="wrap">
+    <span class="kick" data-i18n="why.kick">Pourquoi Maillon</span>
+    <h2 data-i18n="why.title">Construit pour nos réalités, pas adapté après coup.</h2>
+    <div class="whys">
+      <article class="why"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg><h3 data-i18n="why.1t">Souveraineté des données</h3><p data-i18n="why.1p">Le calcul se fait au plus près des clients, et en réseau privé les données ne quittent pas l'entreprise.</p></article>
+      <article class="why"><svg class="ico" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><h3 data-i18n="why.2t">Mobile money et FCFA</h3><p data-i18n="why.2p">Les clients rechargent et les fournisseurs sont payés comme ils paient tout le reste : sur leur téléphone.</p></article>
+      <article class="why"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="11" rx="1.5"/><path d="M1 19h22"/></svg><h3 data-i18n="why.3t">Le matériel qui existe déjà</h3><p data-i18n="why.3p">Pas de data center à construire : le réseau grandit avec chaque ordinateur inscrit.</p></article>
+      <article class="why"><svg class="ico" viewBox="0 0 24 24"><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/><circle cx="12" cy="12" r="10"/></svg><h3 data-i18n="why.4t">Bilingue de naissance</h3><p data-i18n="why.4p">Interface, API et documentation en français et en anglais, pour les deux Afriques.</p></article>
+      <article class="why"><svg class="ico" viewBox="0 0 24 24"><path d="M4 18c3-6 5-9 8-9s5 3 8 9"/><circle cx="12" cy="6" r="2"/></svg><h3 data-i18n="why.5t">Pensé pour les connexions instables</h3><p data-i18n="why.5p">Les agents se reconnectent seuls, les tâches interrompues repartent, les envois sont regroupés.</p></article>
+      <article class="why"><svg class="ico" viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg><h3 data-i18n="why.6t">Payé au résultat</h3><p data-i18n="why.6p">Le client paie ce qu'il reçoit ; une tâche en échec ne coûte rien.</p></article>
+    </div>
+  </div>
+</section>
+
+<style>
+.split{margin-top:44px;border-radius:20px;overflow:hidden;display:flex;height:88px;font-weight:800;font-size:clamp(20px,3vw,30px)}
+.split div{display:flex;align-items:center;padding-inline:24px}
+.split .p{flex:80;background:var(--teal);color:var(--on-teal)}
+.split .m{flex:20;background:var(--amber);color:var(--on-amber);justify-content:center}
+.legend{display:grid;grid-template-columns:80fr 20fr;gap:12px;margin-top:10px;color:var(--muted);font-size:15px}
+.legend span:last-child{text-align:center}
+.prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:48px}
+.price{background:var(--raised);border:1px solid var(--line);border-radius:22px;padding:30px;display:flex;flex-direction:column}
+.price.hi{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset}
+.price small{color:var(--teal);font-weight:700;font-size:15px}
+.price strong{display:block;font-size:30px;font-weight:800;margin:10px 0 4px;letter-spacing:-.02em}
+.price p{color:var(--muted);font-size:15px}
+.price ul{list-style:none;padding:0;margin:20px 0 26px;display:grid;gap:10px;font-size:15px}
+.price li{display:flex;gap:10px}.price li::before{content:"";flex:none;width:8px;height:8px;margin-top:.55em;border-radius:50%;background:var(--teal)}
+.price .btn{margin-top:auto}
+@media(max-width:900px){.prices{grid-template-columns:1fr}}
+</style>
+<section class="band" id="tarifs">
+  <div class="wrap">
+    <span class="kick" data-i18n="pr.kick">Modèle économique</span>
+    <h2 data-i18n="pr.title">Chaque requête paie une machine.</h2>
+    <p class="lead" data-i18n="pr.lead">Les clients paient d'avance, à l'usage. Chaque tâche réussie est partagée automatiquement entre le propriétaire de la machine et Maillon.</p>
+    <div class="split" role="img" aria-label="80 % au propriétaire de la machine, 20 % à Maillon"><div class="p">80 %</div><div class="m">20 %</div></div>
+    <div class="legend"><span data-i18n="pr.l1">au propriétaire de la machine qui a fait le travail</span><span data-i18n="pr.l2">à Maillon</span></div>
+    <div class="prices">
+      <article class="price">
+        <small data-i18n="pr.c">Clients et développeurs</small>
+        <strong data-i18n="pr.c1">À l'usage</strong>
+        <p data-i18n="pr.c2">Crédits prépayés en FCFA, débités selon les tokens consommés. La grille par modèle est publiée au lancement public.</p>
+        <ul><li data-i18n="pr.c3">Pas d'abonnement, pas d'impayés</li><li data-i18n="pr.c4">Une requête en échec ne coûte rien</li><li data-i18n="pr.c5">Recharge en mobile money</li></ul>
+        <a class="btn ghost" href="#contact" data-profil="developpeur" data-i18n="pr.ccta">Demander un accès</a>
+      </article>
+      <article class="price hi">
+        <small data-i18n="pr.f">Fournisseurs</small>
+        <strong>80 %</strong>
+        <p data-i18n="pr.f2">de chaque tâche réalisée par vos machines, versés en mobile money après vérification.</p>
+        <ul><li data-i18n="pr.f3">Inscription gratuite</li><li data-i18n="pr.f4">Vous gardez la main sur vos horaires</li><li data-i18n="pr.f5">Gains suivis machine par machine</li></ul>
+        <a class="btn amber" href="#contact" data-profil="fournisseur" data-i18n="pr.fcta">Inscrire mes machines</a>
+      </article>
+      <article class="price">
+        <small data-i18n="pr.e">Entreprises</small>
+        <strong data-i18n="pr.e1">Sur devis</strong>
+        <p data-i18n="pr.e2">Réseau privé sur vos propres machines, volumes réservés, accompagnement au déploiement.</p>
+        <ul><li data-i18n="pr.e3">Données gardées en interne</li><li data-i18n="pr.e4">Traitements en lot la nuit</li><li data-i18n="pr.e5">Interlocuteur dédié</li></ul>
+        <a class="btn ghost" href="#contact" data-profil="entreprise" data-i18n="pr.ecta">Parler à l'équipe</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+#feuille-de-route{background:var(--night2)}
+.road{list-style:none;padding:0;margin:44px 0 0;display:grid;gap:0;position:relative}
+.road li{display:grid;grid-template-columns:150px 28px 1fr;gap:18px;align-items:start;padding-bottom:26px;position:relative}
+.road li::before{content:"";position:absolute;left:163px;top:22px;bottom:0;width:2px;background:var(--line)}
+.road li:last-child::before{display:none}
+.road .st{font-size:14px;font-weight:700;padding:4px 12px;border-radius:999px;justify-self:start}
+.road .done .st{background:var(--teal-soft);color:var(--teal)}
+.road .now .st{background:rgba(251,191,36,.15);color:var(--amber)}
+.road .next .st{background:rgba(255,255,255,.06);color:var(--muted)}
+.road .dot{width:18px;height:18px;border-radius:50%;margin-top:4px;border:3px solid var(--teal);background:var(--teal)}
+.road .now .dot{border-color:var(--amber);background:var(--night2);animation:pulse 1.6s ease-in-out infinite}
+.road .next .dot{border-color:var(--muted);background:var(--night2)}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(251,191,36,.18)}}
+.road b{display:block;font-size:18px}
+.road span{color:var(--muted);font-size:15px}
+@media(max-width:640px){.road li{grid-template-columns:28px 1fr}.road .st{grid-column:2;grid-row:1}.road .dot{grid-column:1;grid-row:1/3}.road li>div{grid-column:2}.road li::before{left:8px}}
+</style>
+<section class="band" id="feuille-de-route">
+  <div class="wrap">
+    <span class="kick" data-i18n="rd.kick">Feuille de route</span>
+    <h2 data-i18n="rd.title">Le prototype fonctionne. Voici la suite.</h2>
+    <ol class="road" id="road"></ol>
+  </div>
+</section>
+
+<style>
+.faq{margin-top:40px;display:grid;gap:12px;max-width:900px}
+.faq details{background:#fff;border:1px solid #e2e2dc;border-radius:16px;padding:0 24px}
+.faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;align-items:center;min-height:64px;font-weight:700;font-size:18px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:26px;font-weight:500;color:var(--teal-ink);flex:none}
+.faq details[open] summary::after{content:"–"}
+.faq details p{color:var(--paper-muted);padding-bottom:22px}
+</style>
+<section class="band paper" id="faq">
+  <div class="wrap">
+    <span class="kick">FAQ</span>
+    <h2 data-i18n="faq.title">Questions fréquentes.</h2>
+    <div class="faq" id="faqlist"></div>
+  </div>
+</section>
+
+<style>
+#apropos{background:radial-gradient(700px 400px at 20% 0%,rgba(251,191,36,.12),transparent 70%),var(--night);text-align:center}
+#apropos h2{max-width:18ch;margin-inline:auto}
+#apropos .lead{margin-inline:auto;max-width:68ch}
+.vals{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:32px;list-style:none;padding:0}
+.vals li{border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-weight:600;font-size:15px}
+</style>
+<section class="band" id="apropos">
+  <div class="wrap">
+    <span class="kick" data-i18n="ab.kick">À propos</span>
+    <h2 data-i18n="ab.title">Conçu au Cameroun, pensé pour l'Afrique.</h2>
+    <p class="lead" data-i18n="ab.p1">Maillon est né d'un constat simple : nos entreprises ont besoin d'intelligence artificielle, nos ordinateurs dorment la moitié du temps, et les services mondiaux ne sont pas faits pour nous. Nous relions les deux, maillon après maillon.</p>
+    <p class="lead" data-i18n="ab.p2">Maillon est un projet du labo PsikaLab, à Yaoundé. Notre ambition : que l'IA soit produite en Afrique, pour l'Afrique, avec les machines qui existent déjà.</p>
+    <ul class="vals"><li data-i18n="ab.v1">Honnêteté sur ce qui existe</li><li data-i18n="ab.v2">Respect du propriétaire</li><li data-i18n="ab.v3">Données au plus près</li><li data-i18n="ab.v4">Accessible à tous</li></ul>
+  </div>
+</section>
+
+<style>
+#contact{background:var(--paper);color:var(--paper-ink)}
+.ct{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;align-items:start}
+.ct .lead{color:var(--paper-muted)}
+.ct .mail{margin-top:26px;font-size:18px;font-weight:700}
+.ct .mail a{color:var(--teal-ink)}
+.ct ul{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:10px;color:var(--paper-muted)}
+form.f{background:#fff;border:1px solid #e2e2dc;border-radius:24px;padding:clamp(22px,4vw,36px);display:grid;gap:16px}
+.f .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.f label{display:grid;gap:6px;font-weight:600;font-size:15px;color:var(--paper-ink)}
+.f input,.f select,.f textarea{font:16px Inter,sans-serif;color:var(--paper-ink);background:#f6f6f3;border:1px solid #d9d9d2;border-radius:12px;min-height:48px;padding:10px 14px;width:100%}
+.f textarea{min-height:130px;resize:vertical}
+.f input:focus,.f select:focus,.f textarea:focus{outline:3px solid var(--teal-ink);outline-offset:1px}
+.f .btn{justify-self:start}
+.f .msg{font-size:15px;color:var(--paper-muted)}
+.f .msg b{color:var(--teal-ink)}
+@media(max-width:900px){.ct{grid-template-columns:1fr}}
+@media(max-width:560px){.f .row{grid-template-columns:1fr}}
+</style>
+<section class="band" id="contact">
+  <div class="wrap ct">
+    <div>
+      <span class="kick" style="color:var(--teal-ink)" data-i18n="ct.kick">Contact</span>
+      <h2 data-i18n="ct.title">Construisons-le ensemble.</h2>
+      <p class="lead" data-i18n="ct.lead">Investisseurs, entreprises pilotes, propriétaires de machines, développeurs : dites-nous qui vous êtes, nous revenons vers vous rapidement.</p>
+      <p class="mail"><span data-i18n="ct.mail">Écrivez-nous :</span> <a id="mail" href="mailto:contact@psikalab.space">contact@psikalab.space</a></p>
+      <ul><li data-i18n="ct.city">Yaoundé, Cameroun</li><li data-i18n="ct.lang">Réponse en français ou en anglais</li></ul>
+    </div>
+    <form class="f" id="form" novalidate>
+      <div class="row">
+        <label><span data-i18n="ct.name">Nom</span><input id="f-nom" name="nom" autocomplete="name" required></label>
+        <label><span data-i18n="ct.email">E-mail</span><input id="f-email" name="email" type="email" autocomplete="email" required></label>
+      </div>
+      <div class="row">
+        <label><span data-i18n="ct.org">Structure (facultatif)</span><input id="f-org" name="org" autocomplete="organization"></label>
+        <label><span data-i18n="ct.who">Vous êtes</span>
+          <select id="f-profil" name="profil">
+            <option value="investisseur" data-i18n="ct.o1">Investisseur</option>
+            <option value="entreprise" data-i18n="ct.o2">Entreprise (pilote)</option>
+            <option value="fournisseur" data-i18n="ct.o3">Propriétaire de machines</option>
+            <option value="developpeur" data-i18n="ct.o4">Développeur</option>
+            <option value="autre" data-i18n="ct.o5">Autre</option>
+          </select>
+        </label>
+      </div>
+      <label><span data-i18n="ct.msg">Message</span><textarea id="f-message" name="message" required></textarea></label>
+      <button class="btn amber" type="submit" data-i18n="ct.send">Préparer mon message</button>
+      <p class="msg" id="formmsg" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
+
+<style>
+footer{background:#060b16;color:var(--muted);padding:56px max(5vw,16px) 30px;font-size:15px}
+footer .cols{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:28px;max-width:1240px;margin-inline:auto}
+footer p{margin-top:14px;max-width:34ch}
+footer b{display:block;color:var(--ink);margin-bottom:12px}
+footer a{color:var(--muted);text-decoration:none;display:block;padding:4px 0}
+footer a:hover{color:var(--teal)}
+footer .legal{max-width:1240px;margin:40px auto 0;border-top:1px solid var(--line);padding-top:22px;display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;font-size:14px}
+.float{position:fixed;right:18px;bottom:18px;z-index:40;box-shadow:0 12px 30px rgba(0,0,0,.4)}@media(max-width:600px){.float{min-height:44px;padding:0 16px;font-size:15px;right:12px;bottom:12px}}
+@media(max-width:800px){footer .cols{grid-template-columns:1fr 1fr}footer .cols>div:first-child{grid-column:1/-1}}
+</style>
+<footer>
+  <div class="cols">
+    <div>
+      <svg viewBox="0 0 507 80" height="28" width="178" role="img" aria-label="Maillon"><defs><clipPath id="fb"><rect x="80" y="40" width="60" height="44"/></clipPath></defs><rect x="92" y="8" width="120" height="64" rx="32" fill="none" stroke="#fbbf24" stroke-width="16"/><rect x="8" y="8" width="120" height="64" rx="32" fill="none" stroke="#2dd4bf" stroke-width="16"/><rect x="92" y="8" width="120" height="64" rx="32" fill="none" stroke="#fbbf24" stroke-width="16" clip-path="url(#fb)"/><path d="M252.078125 66.0H264.5234375V43.4296875C264.5234375 39.52734375 264.20703125 31.30078125 264.06640625 24.41015625C265.859375 31.79296875 268.00390625 39.5625 269.234375 43.4296875L276.79296875 66.0H287.1640625L294.6171875 43.4296875C295.8828125 39.421875 298.09765625 31.30078125 299.8203125 23.8125C299.6796875 30.87890625 299.36328125 39.45703125 299.36328125 43.4296875V66.0H311.84375V13.6171875H292.47265625L285.8984375 34.0078125C284.84375 37.59375 283.2265625 45.1171875 282.03125 51.375C280.80078125 45.1171875 279.18359375 37.59375 278.09375 34.0078125L271.4140625 13.6171875H252.078125Z M329.52875 66.703125C334.97796875 66.703125 338.77484375 64.5234375 340.919375 60.48046875H341.23578125V66.0H352.76703125V39.31640625C352.76703125 30.87890625 345.0678125 26.203125 335.294375 26.203125C325.450625 26.203125 319.263125 30.80859375 317.71625 37.5234375L328.825625 38.96484375C329.49359375 36.50390625 331.77875 34.921875 335.18890625 34.921875C338.52875 34.921875 340.53265625 36.46875 340.53265625 39.17578125V39.31640625C340.53265625 41.7421875 337.86078125 42.234375 331.21625 42.796875C323.2709375 43.46484375 316.59125 46.3828125 316.59125 55.1015625C316.59125 62.87109375 321.97015625 66.703125 329.52875 66.703125ZM333.2553125 58.58203125C330.3021875 58.58203125 328.1928125 57.17578125 328.1928125 54.5390625C328.1928125 51.9375 330.231875 50.390625 333.85296875 49.86328125C336.138125 49.51171875 339.231875 48.984375 340.638125 48.24609375V52.0078125C340.638125 55.875 337.36859375 58.58203125 333.2553125 58.58203125Z M359.448125 66.0H371.71765625V26.6953125H359.448125ZM365.5653125 22.08984375C369.0809375 22.08984375 371.92859375 19.453125 371.92859375 16.18359375C371.92859375 12.9140625 369.0809375 10.27734375 365.5653125 10.27734375C362.08484375 10.27734375 359.2371875 12.9140625 359.2371875 16.18359375C359.2371875 19.453125 362.08484375 22.08984375 365.5653125 22.08984375Z M390.66828125 13.6171875H378.39875V66.0H390.66828125Z M409.61890625 13.6171875H397.349375V66.0H409.61890625Z M434.54609375 66.73828125C446.815625 66.73828125 454.26875 58.58203125 454.26875 46.48828125C454.26875 34.359375 446.815625 26.203125 434.54609375 26.203125C422.24140625 26.203125 414.78828125 34.359375 414.78828125 46.48828125C414.78828125 58.58203125 422.24140625 66.73828125 434.54609375 66.73828125ZM434.54609375 57.3515625C429.83515625 57.3515625 427.30390625 52.95703125 427.30390625 46.41796875C427.30390625 39.84375 429.83515625 35.58984375 434.54609375 35.58984375C439.25703125 35.58984375 441.78828125 39.84375 441.78828125 46.41796875C441.78828125 52.95703125 439.25703125 57.3515625 434.54609375 57.3515625Z M471.70765625 43.5703125C471.70765625 39.0 474.4146875 36.29296875 478.4225 36.29296875C482.4303125 36.29296875 484.8209375 38.9296875 484.8209375 43.359375V66.0H497.09046875V40.96875C497.09046875 32.07421875 491.7115625 26.203125 483.485 26.203125C477.12171875 26.203125 473.25453125 29.71875 471.1803125 35.16796875L470.969375 26.6953125H459.438125V66.0H471.70765625Z" fill="#eef3f8"/></svg>
+      <p data-i18n="ft.tag">Chaque machine compte. Le calcul IA fourni par un réseau d'ordinateurs, payé en FCFA.</p>
+    </div>
+    <div><b data-i18n="ft.c1">Produit</b><a href="#fonctionnement" data-i18n="nav.how">Fonctionnement</a><a href="#demo" data-i18n="nav.demo">Démo</a><a href="#usages" data-i18n="ft.uses">Cas d'usage</a><a href="#feuille-de-route" data-i18n="nav.road">Feuille de route</a></div>
+    <div><b data-i18n="ft.c2">Rejoindre</b><a href="#contact" data-profil="fournisseur" data-i18n="ft.j1">Fournisseurs</a><a href="#developpeurs" data-i18n="ft.j2">Développeurs</a><a href="#contact" data-profil="entreprise" data-i18n="ft.j3">Entreprises</a><a href="#contact" data-profil="investisseur" data-i18n="ft.j4">Investisseurs</a></div>
+    <div><b data-i18n="ft.c3">Maillon</b><a href="#apropos" data-i18n="ft.about">À propos</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a href="#confidentialite" data-i18n="ft.priv">Confidentialité</a></div>
+  </div>
+  <div class="legal" id="confidentialite">
+    <span>© 2026 Maillon — <span data-i18n="ft.lab">un projet PsikaLab, Yaoundé</span></span>
+    <span data-i18n="ft.privacy">Ce site ne dépose aucun cookie et n'envoie aucune donnée : le formulaire prépare un e-mail dans votre messagerie.</span>
+  </div>
+</footer>
+<a class="btn amber float" href="#contact" data-i18n="cta.write">Nous écrire</a>
+
+<script>
+{
+const AFRICA = [[35.8,-5.8],[37,10],[32.9,13.2],[30.5,19],[32.5,23],[31.2,29.9],[31.3,32.3],[29.9,32.5],[27,34],[22,36.8],[18.5,38.5],[15.5,39.5],[12.6,43.3],[11.8,51.2],[10,50.8],[6,49],[2,45.3],[-1,42],[-4,39.7],[-6.8,39.3],[-10.5,40.4],[-15,40.7],[-19.8,34.9],[-25.9,32.6],[-29.8,31],[-33.9,25.6],[-34.8,20],[-33.9,18.4],[-29,16.5],[-22.9,14.5],[-17,11.8],[-12,13.8],[-8.8,13.2],[-6,12.3],[-1,9],[0.4,9.4],[4,9.6],[4.4,7],[6.4,3.4],[6.1,1.2],[5.5,-0.2],[4.9,-1.8],[5.3,-4],[4.4,-7.5],[6.3,-10.8],[8.5,-13.2],[10.5,-14.7],[14.7,-17.4],[16,-16.5],[20.9,-17.1],[24,-15.9],[27.9,-13],[30.4,-9.6],[33.6,-7.6]];
+const CITIES = [["Dakar",14.7,-17.4],["Abidjan",5.3,-4],["Accra",5.6,-0.2],["Lagos",6.5,3.4],["Douala",4,9.7],["Yaoundé",3.9,11.5],["Kinshasa",-4.3,15.3],["Nairobi",-1.3,36.8],["Kigali",-1.9,30.1],["Addis-Abeba",9,38.7],["Johannesburg",-26.2,28],["Casablanca",33.6,-7.6],["Tunis",36.8,10.2],["Le Caire",30,31.2],["Dar es Salaam",-6.8,39.3],["Luanda",-8.8,13.2],["Bamako",12.6,-8],["Antananarivo",-18.9,47.5]];
+const LABELED = ["Dakar","Lagos","Yaoundé","Nairobi","Johannesburg","Le Caire","Kinshasa","Abidjan"];
+
+const EN = {
+"nav.concept":"Concept","nav.how":"How it works","nav.demo":"Demo","nav.who":"Who it's for","nav.dev":"Developers","nav.price":"Business model","nav.road":"Roadmap",
+"cta.contact":"Contact us","cta.write":"Write to us",
+"hero.title":"Every machine counts.","hero.lead":"Maillon links idle computers — office PCs, computer labs, gaming rigs — into a compute network for artificial intelligence. Companies and developers use it like the OpenAI API, and pay in CFA francs.","hero.cta1":"Become a provider","hero.cta2":"Use the API","hero.chip1":"OpenAI-compatible","hero.chip2":"Paid in CFA francs, mobile money","hero.chip3":"Built in Cameroon","hero.cap":"An illustration of the vision: the network at continental scale.",
+"pb.kick":"The problem","pb.title":"AI is changing work. In Africa, it remains out of reach.","pb.lead":"The big AI services are built for other markets. For an SME, a microfinance institution or a university, three obstacles keep coming back.","pb.1t":"Paid in dollars","pb.1p":"You need an international bank card, often declined, and invoices in foreign currency.","pb.2t":"Data that leaves","pb.2p":"Customer files are sent to servers abroad, beyond any local control.","pb.3t":"Too expensive for the basics","pb.3p":"Summarising, sorting, extracting: simple tasks are billed at the price of the largest models.","pb.turn":"Yet every evening, millions of computers are switched off or sit idle.","pb.turnp":"Maillon turns that sleeping power into a local, affordable AI service paid in CFA francs.",
+"how.kick":"How it works","how.title":"Three links, one chain.","how.lead":"A small program on every machine, a dispatcher in the middle, an API for customers. Nobody takes control of the computers: they receive tasks and send back results.","how.1t":"The owner installs the agent","how.1p":"The agent measures the machine, enrols it and downloads the models it can run.","how.1a":"With or without a graphics card","how.1b":"They choose the hours, or “only when I'm not using my PC”","how.1c":"Windows and Linux","how.2t":"The network dispatches the work","how.2p":"Each request goes to a free, capable, reliable machine: the fastest first, the others take over.","how.2a":"Machine disconnected? The task moves elsewhere","how.2b":"Work is measured by the server, not declared by the machine","how.2c":"Large volumes processed in parallel","how.3t":"The customer gets the answer","how.3p":"Through an OpenAI-compatible API: existing code works by changing one address and one key.","how.3a":"Word-by-word answers (streaming)","how.3b":"Prepaid credits, charged per token","how.3c":"Error messages in French or English","how.f1":"Owner's PC","how.f3":"Customer's app",
+"demo.kick":"Demo","demo.title":"One task, one machine, a streamed answer.","demo.lead":"Pick a task and send it: you see what a Maillon customer experiences, from the request to the answer writing itself word by word.","demo.label":"Your request","demo.send":"Send to the network","demo.note":"Simulated demo running in your browser: the answers and machines shown are examples.",
+"who.kick":"Who it's for","who.title":"One network, three ways to benefit.","who.t1":"Providers","who.t2":"Developers","who.t3":"Companies",
+"who.1t":"Your computer works while you sleep.","who.1p":"Individuals, cybercafés, schools, gaming rooms, offices: every enrolled machine receives tasks and earns a share of what customers pay.","who.1a":"80% of each task goes to you, paid by mobile money.","who.1b":"You set the hours; the machine pauses as soon as you use it.","who.1c":"No powerful machine needed: 4 cores and 8 GB of memory are enough for light models.","who.1cta":"Enrol my machines","who.1f1":"of each task for the machine's owner","who.1f2":"cores, GB of memory, GB of free disk: the minimum to take part",
+"who.2t":"The API you know, paid in CFA francs.","who.2p":"WhatsApp bots, assistants, internal tools: keep your OpenAI code, change the address and key, top up by mobile money.","who.2a":"Works with the official OpenAI SDKs (Python, JavaScript).","who.2b":"Streamed answers, detailed usage, clear errors in French or English.","who.2c":"Prepaid credits: pay only for what you use, no dollar card.","who.2cta":"See the code","who.2f1":"lines to change in existing OpenAI code","who.2f2":"mobile money top-up, charged per token",
+"who.3t":"The PCs you already own become your private AI.","who.3p":"Banks, microfinance institutions, universities, administrations: your computers process your files at night, and your data never leaves your walls.","who.3a":"Private network: your tasks only go to your own machines.","who.3b":"Batch processing: complaints, loan files, reports, letters.","who.3c":"Support with deployment and model choice.","who.3cta":"Become a pilot company","who.3f1":"data sent outside the company on a private network","who.3f2t":"Pilots","who.3f2":"open to the first companies — the private network is being prepared",
+"use.kick":"Use cases","use.title":"Repetitive tasks, at volume, for much less.","use.lead":"Light models excel at well-defined tasks. That is where Maillon saves the most time and money.","use.soon":"Coming soon to the network","use.s1":"Transcribing voice notes and calls","use.s2":"Reading scanned documents","use.s3":"Search across your documents","use.s4":"Reports hundreds of pages long",
+"dev.kick":"Developers","dev.title":"Change the address. Keep your code.","dev.lead":"Maillon speaks the same language as the OpenAI API. The official SDKs work as they are, streamed or complete.","dev.f1t":"OpenAI-compatible","dev.f1":"/v1/chat/completions and /v1/models, same request and response formats.","dev.f2t":"Streamed answers","dev.f2":"stream: true, with usage at the end of the stream if you ask for it.","dev.f3t":"Credits in CFA francs","dev.f3":"Prepaid balance, charged per token, detailed history in your space.","dev.f4t":"Reliable by design","dev.f4":"Machine lost before the answer: the task moves elsewhere, automatically.","dev.f5t":"Readable errors","dev.f5":"Stable codes (insufficient_credits, no_capacity…) and messages in French or English.","dev.copy":"Copy",
+"why.kick":"Why Maillon","why.title":"Built for our realities, not adapted afterwards.","why.1t":"Data sovereignty","why.1p":"Computing happens close to customers, and on a private network data never leaves the company.","why.2t":"Mobile money and CFA francs","why.2p":"Customers top up and providers get paid the way they pay for everything else: on their phone.","why.3t":"Hardware that already exists","why.3p":"No data centre to build: the network grows with every computer enrolled.","why.4t":"Bilingual from birth","why.4p":"Interface, API and documentation in French and English, for both Africas.","why.5t":"Designed for unstable connections","why.5p":"Agents reconnect on their own, interrupted tasks restart, messages are batched.","why.6t":"Paid for results","why.6p":"Customers pay for what they receive; a failed task costs nothing.",
+"pr.kick":"Business model","pr.title":"Every request pays a machine.","pr.lead":"Customers prepay, pay as they go. Every successful task is split automatically between the machine's owner and Maillon.","pr.l1":"to the owner of the machine that did the work","pr.l2":"to Maillon","pr.c":"Customers and developers","pr.c1":"Pay as you go","pr.c2":"Prepaid credits in CFA francs, charged by tokens used. The price list per model is published at public launch.","pr.c3":"No subscription, no unpaid bills","pr.c4":"A failed request costs nothing","pr.c5":"Top up by mobile money","pr.ccta":"Request access","pr.f":"Providers","pr.f2":"of each task done by your machines, paid by mobile money after verification.","pr.f3":"Free enrolment","pr.f4":"You stay in control of your hours","pr.f5":"Earnings tracked machine by machine","pr.fcta":"Enrol my machines","pr.e":"Companies","pr.e1":"On quotation","pr.e2":"Private network on your own machines, reserved volumes, deployment support.","pr.e3":"Data kept in-house","pr.e4":"Batch processing at night","pr.e5":"Dedicated contact","pr.ecta":"Talk to the team",
+"rd.kick":"Roadmap","rd.title":"The prototype works. Here is what's next.",
+"faq.title":"Frequently asked questions.",
+"ab.kick":"About","ab.title":"Built in Cameroon, designed for Africa.","ab.p1":"Maillon started from a simple observation: our companies need artificial intelligence, our computers sleep half the time, and global services aren't made for us. We connect the two, link by link.","ab.p2":"Maillon is a project of the PsikaLab lab in Yaoundé. Our ambition: AI produced in Africa, for Africa, with the machines that already exist.","ab.v1":"Honest about what exists","ab.v2":"Respect for the owner","ab.v3":"Data kept close","ab.v4":"Accessible to all",
+"ct.kick":"Contact","ct.title":"Let's build it together.","ct.lead":"Investors, pilot companies, machine owners, developers: tell us who you are and we will get back to you quickly.","ct.mail":"Write to us:","ct.city":"Yaoundé, Cameroon","ct.lang":"Replies in French or English","ct.name":"Name","ct.email":"Email","ct.org":"Organisation (optional)","ct.who":"You are","ct.o1":"Investor","ct.o2":"Company (pilot)","ct.o3":"Machine owner","ct.o4":"Developer","ct.o5":"Other","ct.msg":"Message","ct.send":"Prepare my message",
+"ft.tag":"Every machine counts. AI compute delivered by a network of computers, paid in CFA francs.","ft.c1":"Product","ft.uses":"Use cases","ft.c2":"Join","ft.j1":"Providers","ft.j2":"Developers","ft.j3":"Companies","ft.j4":"Investors","ft.c3":"Maillon","ft.about":"About","ft.priv":"Privacy","ft.lab":"a PsikaLab project, Yaoundé","ft.privacy":"This site sets no cookies and sends no data: the form prepares an email in your mail app."
+};
+
+const USES = [
+ {fr:["Résumer","Comptes rendus, rapports, courriers : l'essentiel en quelques points.","« Résume cette réclamation en 3 points »"],en:["Summarise","Minutes, reports, letters: the essentials in a few points.","“Summarise this complaint in 3 points”"],m:"cpu"},
+ {fr:["Classer","Trier des milliers de messages par motif ou par urgence.","Retard, remboursement, fraude, question"],en:["Classify","Sort thousands of messages by topic or urgency.","Delay, refund, fraud, question"],m:"cpu"},
+ {fr:["Extraire","Sortir nom, montant, date et objet d'un texte, en JSON.","Demandes de crédit, factures, e-mails"],en:["Extract","Pull name, amount, date and subject out of text, as JSON.","Loan requests, invoices, emails"],m:"cpu"},
+ {fr:["Analyser le ton","Repérer les clients mécontents à rappeler en priorité.","Avis, enquêtes, réseaux sociaux"],en:["Sentiment","Spot unhappy customers to call back first.","Reviews, surveys, social media"],m:"cpu"},
+ {fr:["Traduire","Français ↔ anglais, reformulation en langage simple.","Notes de service, fiches produits"],en:["Translate","French ↔ English, rewriting in plain language.","Memos, product sheets"],m:"any"},
+ {fr:["Rédiger","Réponses types, SMS de relance, descriptions d'annonces.","« Rédige une réponse polie à ce client »"],en:["Draft","Template replies, reminder texts, listing descriptions.","“Write a polite reply to this customer”"],m:"gpu"},
+ {fr:["Assistant conversationnel","Bot WhatsApp de service client, FAQ interactive.","Microfinance, école, boutique en ligne"],en:["Chat assistant","Customer-service WhatsApp bot, interactive FAQ.","Microfinance, school, online shop"],m:"gpu"},
+ {fr:["Aide au code","Expliquer une erreur, écrire une fonction ou une requête SQL.","Pour les équipes techniques"],en:["Coding help","Explain an error, write a function or an SQL query.","For technical teams"],m:"gpu"}
+];
+const MTAG = {fr:{cpu:"Tourne sur un PC ordinaire",gpu:"Idéal sur machine avec GPU",any:"Toutes les machines"},en:{cpu:"Runs on an ordinary PC",gpu:"Best on a GPU machine",any:"Any machine"}};
+
+const ROAD = [
+ {s:"done",fr:["API compatible OpenAI","Réponses complètes et en flux, modèles listés, clés API."],en:["OpenAI-compatible API","Complete and streamed answers, model list, API keys."]},
+ {s:"done",fr:["Agent Windows et Linux","Sur GPU ou sur processeur, horaires et mode « machine inoccupée »."],en:["Windows and Linux agent","On GPU or CPU, owner's hours and “idle machine” mode."]},
+ {s:"done",fr:["Facturation en crédits","Réserve, débit au token, partage automatique 80/20."],en:["Credit billing","Hold, per-token charge, automatic 80/20 split."]},
+ {s:"done",fr:["Plateforme bilingue","Interface et erreurs de l'API en français et en anglais."],en:["Bilingual platform","Interface and API errors in French and English."]},
+ {s:"now",fr:["Premiers pilotes","Déploiement en préproduction et tests sur de vraies machines."],en:["First pilots","Staging deployment and tests on real machines."]},
+ {s:"now",fr:["Transcription audio","Notes vocales et appels, découpés et transcrits en parallèle."],en:["Audio transcription","Voice notes and calls, split and transcribed in parallel."]},
+ {s:"next",fr:["Travaux en lot et longs documents","Déposer un gros volume, récupérer le résultat plus tard."],en:["Batch jobs and long documents","Drop a large volume, collect the result later."]},
+ {s:"next",fr:["Réseau privé d'entreprise","Les tâches d'une entreprise ne vont qu'à ses propres machines."],en:["Private company network","A company's tasks only go to its own machines."]},
+ {s:"next",fr:["Documents scannés et recherche","OCR, modèles de vision, recherche dans les documents."],en:["Scanned documents and search","OCR, vision models, document search."]}
+];
+const RSTAT = {fr:{done:"Fait",now:"En cours",next:"Ensuite"},en:{done:"Done",now:"In progress",next:"Next"}};
+
+const FAQ = [
+ {fr:["Mes données sont-elles en sécurité ?","Les échanges sont chiffrés (HTTPS) et chaque machine est inscrite avec un jeton unique. Sur le réseau ouvert, le texte d'une requête est traité sur l'ordinateur d'un fournisseur : n'y envoyez pas de données sensibles. Pour les dossiers confidentiels, le réseau privé d'entreprise (en préparation) garde le traitement sur vos propres machines."],en:["Is my data safe?","Traffic is encrypted (HTTPS) and every machine is enrolled with a unique token. On the open network, a request's text is processed on a provider's computer: do not send sensitive data there. For confidential files, the private company network (being prepared) keeps processing on your own machines."]},
+ {fr:["Mon ordinateur sera-t-il ralenti ?","Non, si vous le souhaitez. Vous choisissez les horaires (par exemple 18 h – 7 h) ou le mode « seulement quand je n'utilise pas mon PC » : la machine se met en pause dès que vous travaillez, et le moteur n'utilise par défaut que la moitié des cœurs."],en:["Will my computer slow down?","Not if you don't want it to. You choose the hours (say 6 pm – 7 am) or the “only when I'm not using my PC” mode: the machine pauses as soon as you work, and the engine uses only half the cores by default."]},
+ {fr:["Quel matériel faut-il ?","Sans carte graphique : 4 cœurs, 8 Go de mémoire et 20 Go libres suffisent pour les modèles légers. Avec une carte graphique NVIDIA de 8 Go ou plus, la machine sert aussi des modèles plus gros, plus vite."],en:["What hardware do I need?","Without a graphics card: 4 cores, 8 GB of memory and 20 GB free are enough for light models. With an NVIDIA card of 8 GB or more, the machine also serves larger models, faster."]},
+ {fr:["Comment les fournisseurs sont-ils payés ?","Chaque tâche réussie crédite 80 % de son prix au propriétaire de la machine. Les gains restent en attente quelques jours, le temps de vérifier les résultats, puis sont versés en mobile money. Le versement automatique est en cours de mise en place."],en:["How are providers paid?","Each successful task credits 80% of its price to the machine's owner. Earnings stay pending for a few days while results are checked, then are paid by mobile money. Automatic payouts are being set up."]},
+ {fr:["Mon code OpenAI fonctionnera-t-il ?","Oui pour les conversations : changez base_url et la clé, gardez le reste. Les SDK officiels Python et JavaScript fonctionnent, y compris en streaming. Les images, l'audio et les embeddings arrivent ensuite."],en:["Will my OpenAI code work?","Yes for chat: change base_url and the key, keep the rest. The official Python and JavaScript SDKs work, streaming included. Images, audio and embeddings come next."]},
+ {fr:["Quelle qualité attendre des modèles ?","Les modèles légers sont très bons pour résumer, classer, extraire et reformuler en français et en anglais. Ils sont moins forts pour le raisonnement complexe et les langues locales : nous le disons, et nous choisissons les modèles tâche par tâche."],en:["What quality should I expect?","Light models are very good at summarising, sorting, extracting and rewriting in French and English. They are weaker at complex reasoning and local languages: we say so, and we choose models task by task."]},
+ {fr:["Que se passe-t-il si une machine se déconnecte ?","Avant le premier mot de la réponse, la tâche repart automatiquement sur une autre machine. Après, vous recevez une erreur claire et la requête n'est pas facturée."],en:["What if a machine disconnects?","Before the first word of the answer, the task moves automatically to another machine. After that, you get a clear error and the request is not charged."]},
+ {fr:["Faut-il une bonne connexion internet ?","Une connexion ordinaire suffit. L'agent se reconnecte seul après une coupure et regroupe ses envois ; les modèles se téléchargent une fois, avec reprise en cas d'interruption."],en:["Do I need a good internet connection?","An ordinary connection is enough. The agent reconnects on its own after a drop and batches its messages; models download once, resuming after interruptions."]},
+ {fr:["Où en est le projet ?","Le prototype fonctionne de bout en bout : API, agent, facturation, interface bilingue. Nous préparons les premiers pilotes avec des entreprises et des fournisseurs."],en:["Where does the project stand?","The prototype works end to end: API, agent, billing, bilingual interface. We are preparing the first pilots with companies and providers."]}
+];
+
+const DEMO = {
+ fr:[
+  {k:"Résumer",ask:"Résume cette réclamation en 3 points :\n« Bonjour, j'ai commandé le 2 décembre et le colis est arrivé le 12, avec 10 jours de retard. L'écran était fissuré à l'ouverture. Je souhaite être remboursé, pas un échange. »",ans:"Résumé de la réclamation :\n• Colis livré avec 10 jours de retard\n• Produit endommagé à l'arrivée (écran fissuré)\n• Le client demande un remboursement, pas un échange",m:"PC de bureau · Douala",t:"1,8 s"},
+  {k:"Classer",ask:"Classe chaque message : retard, remboursement, fraude ou question.\n1. Où en est ma commande ?\n2. On m'a débité deux fois !\n3. Quelqu'un a utilisé ma carte\n4. Livraison toujours pas arrivée",ans:"1 → question\n2 → remboursement\n3 → fraude (priorité haute)\n4 → retard",m:"Salle info d'université · Yaoundé",t:"1,2 s"},
+  {k:"Extraire",ask:"Extrais nom, montant et objet en JSON :\n« Mme Ngo Bassa sollicite un prêt de 750 000 FCFA pour l'achat d'un congélateur pour son commerce. »",ans:"{\n  \"nom\": \"Ngo Bassa\",\n  \"montant\": 750000,\n  \"devise\": \"XAF\",\n  \"objet\": \"achat d'un congélateur pour son commerce\"\n}",m:"Poste d'agence · Bafoussam",t:"1,5 s"},
+  {k:"Traduire",ask:"Traduis en anglais :\n« La réunion des chefs d'agence est reportée à jeudi 9 h. Merci de confirmer votre présence. »",ans:"The branch managers' meeting has been moved to Thursday at 9 a.m. Please confirm your attendance.",m:"PC de jeu (GPU) · Abidjan",t:"0,9 s"}
+ ],
+ en:[
+  {k:"Summarise",ask:"Summarise this complaint in 3 points:\n“Hello, I ordered on 2 December and the parcel arrived on the 12th, 10 days late. The screen was cracked when I opened it. I want a refund, not an exchange.”",ans:"Complaint summary:\n• Parcel delivered 10 days late\n• Product damaged on arrival (cracked screen)\n• Customer asks for a refund, not an exchange",m:"Office PC · Douala",t:"1.8 s"},
+  {k:"Classify",ask:"Classify each message: delay, refund, fraud or question.\n1. Where is my order?\n2. I was charged twice!\n3. Someone used my card\n4. Delivery still hasn't arrived",ans:"1 → question\n2 → refund\n3 → fraud (high priority)\n4 → delay",m:"University computer lab · Yaoundé",t:"1.2 s"},
+  {k:"Extract",ask:"Extract name, amount and purpose as JSON:\n“Mrs Ngo Bassa requests a loan of 750,000 FCFA to buy a freezer for her shop.”",ans:"{\n  \"name\": \"Ngo Bassa\",\n  \"amount\": 750000,\n  \"currency\": \"XAF\",\n  \"purpose\": \"buy a freezer for her shop\"\n}",m:"Branch workstation · Bafoussam",t:"1.5 s"},
+  {k:"Translate",ask:"Translate into French:\n“The branch managers' meeting has been moved to Thursday at 9 a.m. Please confirm your attendance.”",ans:"La réunion des chefs d'agence est reportée à jeudi 9 h. Merci de confirmer votre présence.",m:"Gaming PC (GPU) · Abidjan",t:"0.9 s"}
+ ]
+};
+
+const CODE = {
+ py:`<span class="k">from</span> openai <span class="k">import</span> <span class="f">OpenAI</span>
+
+client = <span class="f">OpenAI</span>(
+    base_url=<span class="s">"https://api.maillon…/v1"</span>,  <span class="c"># l'adresse de Maillon</span>
+    api_key=<span class="s">"mk_live_…"</span>,                 <span class="c"># votre clé, depuis votre espace</span>
+)
+
+stream = client.chat.completions.<span class="f">create</span>(
+    model=<span class="s">"qwen3-1.7b"</span>,
+    messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: <span class="s">"Résume ce courrier en 3 points…"</span>}],
+    stream=<span class="k">True</span>,
+)
+<span class="k">for</span> chunk <span class="k">in</span> stream:
+    <span class="f">print</span>(chunk.choices[0].delta.content <span class="k">or</span> <span class="s">""</span>, end=<span class="s">""</span>)`,
+ js:`<span class="k">import</span> <span class="f">OpenAI</span> <span class="k">from</span> <span class="s">"openai"</span>;
+
+<span class="k">const</span> client = <span class="k">new</span> <span class="f">OpenAI</span>({
+  baseURL: <span class="s">"https://api.maillon…/v1"</span>,  <span class="c">// l'adresse de Maillon</span>
+  apiKey: <span class="s">"mk_live_…"</span>,
+});
+
+<span class="k">const</span> stream = <span class="k">await</span> client.chat.completions.<span class="f">create</span>({
+  model: <span class="s">"qwen3-1.7b"</span>,
+  messages: [{ role: <span class="s">"user"</span>, content: <span class="s">"Classe ce message : retard, remboursement ou fraude…"</span> }],
+  stream: <span class="k">true</span>,
+});
+<span class="k">for await</span> (<span class="k">const</span> chunk <span class="k">of</span> stream) process.stdout.<span class="f">write</span>(chunk.choices[0]?.delta?.content ?? <span class="s">""</span>);`,
+ sh:`curl https://api.maillon…/v1/chat/completions \\
+  -H <span class="s">"Authorization: Bearer mk_live_…"</span> \\
+  -H <span class="s">"Content-Type: application/json"</span> \\
+  -H <span class="s">"Accept-Language: fr"</span> \\
+  -d <span class="s">'{"model": "qwen3-1.7b",
+       "messages": [{"role": "user", "content": "Traduis en anglais : …"}]}'</span>`
+};
+
+const $ = (s) => document.querySelector(s);
+const FR = {};
+let lang = "fr";
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+document.querySelectorAll("[data-i18n]").forEach((el) => { FR[el.dataset.i18n] = el.textContent; });
+
+function renderUses() {
+  $("#uses").innerHTML = USES.map((u) => { const [t, p, ex] = u[lang]; return `<article class="use"><h3>${esc(t)}</h3><p>${esc(p)}</p><span class="ex">${esc(ex)}</span><span class="tag">${esc(MTAG[lang][u.m])}</span></article>`; }).join("");
+  const items = USES.map((u) => u[lang][0]);
+  const run = items.map((t) => `<span>${esc(t)}</span>`).join("");
+  $("#track").innerHTML = run + run;
+}
+function renderRoad() {
+  $("#road").innerHTML = ROAD.map((r) => `<li class="${r.s}"><span class="st">${RSTAT[lang][r.s]}</span><span class="dot"></span><div><b>${esc(r[lang][0])}</b><span>${esc(r[lang][1])}</span></div></li>`).join("");
+}
+function renderFaq() {
+  $("#faqlist").innerHTML = FAQ.map((q, i) => `<details${i === 0 ? " open" : ""}><summary>${esc(q[lang][0])}</summary><p>${esc(q[lang][1])}</p></details>`).join("");
+}
+
+function setLang(next) {
+  lang = next;
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach((el) => { const k = el.dataset.i18n; el.textContent = lang === "en" ? (EN[k] ?? FR[k]) : FR[k]; });
+  const b = $("#lang");
+  b.textContent = lang === "fr" ? "EN" : "FR";
+  b.lang = lang === "fr" ? "en" : "fr";
+  b.setAttribute("aria-label", lang === "fr" ? "Switch to English" : "Passer en français");
+  renderUses(); renderRoad(); renderFaq(); renderTasks(0); renderCode(currentCode);
+  try { localStorage.setItem("maillon.lang", lang); } catch (e) {}
+}
+
+/* --- démo --- */
+let demoIdx = 0, timer = null;
+function renderTasks(i) {
+  demoIdx = i;
+  $("#tasks").innerHTML = DEMO[lang].map((d, j) => `<button class="task" aria-pressed="${j === i}" data-j="${j}">${esc(d.k)}</button>`).join("");
+  $("#ask").value = DEMO[lang][i].ask;
+  idle();
+}
+function idle() {
+  clearInterval(timer);
+  $("#out").innerHTML = `<span style="color:#64748b">${lang === "fr" ? "# En attente d'une requête…" : "# Waiting for a request…"}</span>`;
+  $("#meta").textContent = "";
+}
+function send() {
+  clearInterval(timer);
+  const d = DEMO[lang][demoIdx];
+  const out = $("#out"), meta = $("#meta");
+  out.innerHTML = `<span style="color:#64748b">${lang === "fr" ? "# Recherche d'une machine libre…" : "# Finding a free machine…"}</span>`;
+  meta.textContent = "";
+  const words = d.ans.split(/(\s+)/);
+  let n = 0;
+  setTimeout(() => {
+    meta.innerHTML = `<span>${lang === "fr" ? "Servi par" : "Served by"} <b>${esc(d.m)}</b></span>`;
+    out.innerHTML = "";
+    timer = setInterval(() => {
+      n += 1;
+      out.innerHTML = esc(words.slice(0, n).join("")) + '<span class="cur"></span>';
+      if (n >= words.length) {
+        clearInterval(timer);
+        out.innerHTML = esc(d.ans);
+        const tok = Math.round(d.ans.length / 3.6);
+        meta.innerHTML = `<span>${lang === "fr" ? "Servi par" : "Served by"} <b>${esc(d.m)}</b></span><span>${d.t}</span><span>${tok} tokens</span><span>${lang === "fr" ? "payé en FCFA" : "paid in CFA francs"}</span>`;
+      }
+    }, 70);
+  }, 650);
+}
+$("#tasks").addEventListener("click", (e) => { const b = e.target.closest(".task"); if (b) renderTasks(+b.dataset.j); });
+$("#send").addEventListener("click", send);
+
+/* --- code --- */
+let currentCode = "py";
+function renderCode(l) {
+  currentCode = l;
+  let html = CODE[l];
+  if (lang === "en") html = html.replace("l'adresse de Maillon", "Maillon's address").replace("votre clé, depuis votre espace", "your key, from your space").replace("Résume ce courrier en 3 points…", "Summarise this letter in 3 points…").replace("Classe ce message : retard, remboursement ou fraude…", "Classify this message: delay, refund or fraud…").replace("Traduis en anglais : …", "Translate into French: …").replace("Accept-Language: fr", "Accept-Language: en");
+  $("#snippet").innerHTML = html;
+  document.querySelectorAll(".lng").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.l === l)));
+}
+document.querySelectorAll(".lng").forEach((b) => b.addEventListener("click", () => renderCode(b.dataset.l)));
+$("#copy").addEventListener("click", async () => {
+  const b = $("#copy");
+  try { await navigator.clipboard.writeText($("#snippet").textContent); b.textContent = lang === "fr" ? "Copié" : "Copied"; }
+  catch (e) { b.textContent = lang === "fr" ? "Sélectionnez le code" : "Select the code"; }
+  setTimeout(() => { b.textContent = lang === "fr" ? "Copier" : "Copy"; }, 1800);
+});
+
+/* --- onglets publics --- */
+const tabs = [...document.querySelectorAll(".tab")];
+function selectTab(t) {
+  tabs.forEach((x) => { const on = x === t; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute("aria-controls")).hidden = !on; });
+}
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => selectTab(t));
+  t.addEventListener("keydown", (e) => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; selectTab(n); n.focus(); } });
+});
+
+/* --- menu, langue, liens de profil --- */
+$("#burger").addEventListener("click", () => { const m = $("#menu"); const o = m.classList.toggle("open"); $("#burger").setAttribute("aria-expanded", String(o)); });
+$("#menu").addEventListener("click", (e) => { if (e.target.closest("a")) { $("#menu").classList.remove("open"); $("#burger").setAttribute("aria-expanded", "false"); } });
+$("#lang").addEventListener("click", () => setLang(lang === "fr" ? "en" : "fr"));
+document.querySelectorAll("[data-profil]").forEach((a) => a.addEventListener("click", () => { $("#f-profil").value = a.dataset.profil; }));
+
+/* --- formulaire : prépare un e-mail --- */
+$("#form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const nom = $("#f-nom").value.trim(), email = $("#f-email").value.trim(), msg = $("#f-message").value.trim();
+  const out = $("#formmsg");
+  if (!nom || !/^\S+@\S+\.\S+$/.test(email) || !msg) { out.textContent = lang === "fr" ? "Indiquez votre nom, une adresse e-mail valide et un message." : "Please give your name, a valid email address and a message."; return; }
+  const sel = $("#f-profil");
+  const subject = `Maillon — ${sel.options[sel.selectedIndex].text} — ${nom}`;
+  const body = `${msg}\n\n${nom}${$("#f-org").value.trim() ? " — " + $("#f-org").value.trim() : ""}\n${email}`;
+  const to = $("#mail").textContent;
+  const href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  out.innerHTML = (lang === "fr" ? "Votre message est prêt. Si votre messagerie ne s'ouvre pas, écrivez directement à " : "Your message is ready. If your mail app does not open, write directly to ") + `<b>${esc(to)}</b>.`;
+  window.location.href = href;
+});
+
+/* --- réseau animé du héros --- */
+const cv = $("#net"), cx = cv.getContext("2d");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let W = 0, H = 0, P = [], links = [];
+function project(lat, lon) {
+  const s = Math.min(W / 78, H / 80), ox = W / 2 - 17 * s, oy = H / 2 + 2 * s;
+  return [ox + lon * s, oy - lat * s];
+}
+function size() {
+  const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+  W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
+  P = CITIES.map(([n, la, lo]) => [n, ...project(la, lo)]);
+  links = P.map((p, i) => [i, (i * 7 + 3) % P.length]);
+}
+const net = new ResizeObserver(size); net.observe(cv);
+function draw(t) {
+  const T = t / 1000;
+  cx.clearRect(0, 0, W, H);
+  cx.beginPath();
+  AFRICA.forEach(([la, lo], i) => { const [x, y] = project(la, lo); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
+  cx.closePath(); cx.fillStyle = "rgba(45,212,191,0.07)"; cx.fill(); cx.strokeStyle = "rgba(45,212,191,0.5)"; cx.lineWidth = 2; cx.stroke();
+  links.forEach(([a, b], i) => {
+    const [, x1, y1] = P[a], [, x2, y2] = P[b];
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - H * 0.07;
+    cx.beginPath(); cx.moveTo(x1, y1); cx.quadraticCurveTo(mx, my, x2, y2);
+    cx.strokeStyle = "rgba(45,212,191,0.35)"; cx.lineWidth = 1.4; cx.stroke();
+    const u = reduce ? 0.5 : (T * 0.25 + i * 0.37) % 1;
+    const qx = (1 - u) ** 2 * x1 + 2 * (1 - u) * u * mx + u * u * x2, qy = (1 - u) ** 2 * y1 + 2 * (1 - u) * u * my + u * u * y2;
+    const g = cx.createRadialGradient(qx, qy, 0, qx, qy, 14); g.addColorStop(0, "rgba(251,191,36,0.7)"); g.addColorStop(1, "rgba(251,191,36,0)");
+    cx.fillStyle = g; cx.fillRect(qx - 14, qy - 14, 28, 28);
+    cx.beginPath(); cx.arc(qx, qy, 3.6, 0, Math.PI * 2); cx.fillStyle = "#fbbf24"; cx.fill();
+  });
+  const beat = reduce ? 0 : Math.exp(-((T % 0.5) / 0.5) * 5);
+  P.forEach(([n, x, y], i) => {
+    const pulse = 20 + 8 * beat + 4 * Math.sin(T * 2 + i);
+    const g = cx.createRadialGradient(x, y, 0, x, y, pulse); g.addColorStop(0, "rgba(45,212,191,0.55)"); g.addColorStop(1, "rgba(45,212,191,0)");
+    cx.fillStyle = g; cx.fillRect(x - pulse, y - pulse, pulse * 2, pulse * 2);
+    cx.beginPath(); cx.arc(x, y, 4.5, 0, Math.PI * 2); cx.fillStyle = "#ffffff"; cx.fill();
+    if (LABELED.includes(n) && W > 360) {
+      cx.font = "600 13px Inter, sans-serif"; cx.fillStyle = "#dbe5ef"; cx.textBaseline = "middle";
+      const right = x > W / 2; cx.textAlign = right ? "left" : "right";
+      cx.fillText(n, x + (right ? 10 : -10), y);
+    }
+  });
+  if (!reduce) requestAnimationFrame(draw);
+}
+size();
+requestAnimationFrame(draw);
+
+/* --- démarrage --- */
+let start = "fr";
+try { start = localStorage.getItem("maillon.lang") || ((navigator.language || "fr").toLowerCase().startsWith("en") ? "en" : "fr"); } catch (e) {}
+renderCode("py");
+setLang(start === "en" ? "en" : "fr");
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

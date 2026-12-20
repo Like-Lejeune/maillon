@@ -66,6 +66,13 @@ if [[ -f "$REPO/web/package.json" ]]; then
   rsync -a --delete "$REPO/web/dist/" "$BASE/web/"
 fi
 
+# Site vitrine : une page statique, copiée telle quelle (production seulement).
+if [[ -f "$REPO/site/index.html" && "$ENVIRONMENT" == "production" ]]; then
+  echo "== Site vitrine"
+  mkdir -p "$BASE/../site"
+  rsync -a --delete "$REPO/site/" "$BASE/../site/"
+fi
+
 # Migrations de base, dès que le serveur en contient.
 if [[ -f "$REPO/server/alembic.ini" ]]; then
   compose exec -T server alembic upgrade head

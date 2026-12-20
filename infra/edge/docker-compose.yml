@@ -23,6 +23,7 @@ services:
       - caddy_config:/config
       - /srv/maillon/staging/web:/srv/web/staging:ro
       - /srv/maillon/production/web:/srv/web/production:ro
+      - /srv/maillon/site:/srv/site:ro
     networks:
       - edge
 

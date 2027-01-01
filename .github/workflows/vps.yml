@@ -44,7 +44,6 @@ jobs:
 
       - name: Inscrire et lancer une machine sans GPU
         env:
-          MAILLON_LLAMA_ARGS: "--reasoning-budget 0"
           MAILLON_MAX_THREADS: "4"
         run: |
           python3 -m venv /tmp/va && /tmp/va/bin/pip install -q ./agent openai
@@ -89,7 +88,10 @@ jobs:
               total = time.monotonic() - t
               print("-" * 70, "\n", q[:60], "…\n\n", text.strip(), sep="")
               print(f"\n[1er mot {first:.1f} s, total {total:.1f} s, {usage.prompt_tokens}+{usage.completion_tokens} tokens, {usage.completion_tokens / (total - first):.1f} tokens/s]")
-              assert text.strip() and usage.completion_tokens
+              assert text.strip() and usage.completion_tokens and "think>" not in text
+          r = c.chat.completions.create(model="qwen3-1.7b", max_tokens=40, messages=[{"role": "user", "content": "Quelle est la capitale du Cameroun ?"}])
+          print("-" * 70, r.choices[0].message.content, sep="\n")
+          assert r.choices[0].message.content.strip() and "think>" not in r.choices[0].message.content
           PY
           /tmp/va/bin/python /tmp/q.py
 

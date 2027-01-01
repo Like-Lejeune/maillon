@@ -113,6 +113,54 @@ def detect_mode() -> tuple[str, str] | None:
     return None
 
 
+def build_payload(request: dict, stream: bool) -> dict:
+    """Requête pour llama-server. La réflexion des modèles est coupée : elle consommerait
+    les tokens du client, et prendrait trop de temps sur processeur."""
+    payload = {key: value for key, value in request.items() if key != "model"}
+    payload["chat_template_kwargs"] = {"enable_thinking": False}
+    payload["stream"] = stream
+    if stream:
+        payload["stream_options"] = {"include_usage": True}
+    return payload
+
+
+class ThinkingFilter:
+    """Retire du début de la réponse un bloc « <think>…</think> » ou une balise orpheline.
+
+    Seul le début est examiné : une balise citée plus loin dans la réponse est conservée.
+    """
+
+    OPEN, CLOSE = "<think>", "</think>"
+
+    def __init__(self) -> None:
+        self._buffer = ""
+        self._done = False
+
+    def feed(self, piece: str) -> str:
+        if self._done:
+            return piece
+        self._buffer += piece
+        while True:
+            text = self._buffer.lstrip()
+            if text.startswith(self.OPEN):
+                _, closed, after = text.partition(self.CLOSE)
+                if not closed:
+                    return ""
+                self._buffer = after
+            elif text.startswith(self.CLOSE):
+                self._buffer = text[len(self.CLOSE):]
+            elif self.OPEN.startswith(text) or self.CLOSE.startswith(text):
+                return ""  # début de balise possible, ou encore rien : on attend la suite
+            else:
+                self._done, self._buffer = True, ""
+                return text
+
+    def flush(self) -> str:
+        """Fin de réponse : rend un début de balise resté en attente, pas une réflexion inachevée."""
+        text, self._buffer = self._buffer.lstrip(), ""
+        return "" if text.startswith(self.OPEN) else text
+
+
 class LlamaEngine:
     def __init__(
         self,
@@ -151,8 +199,7 @@ class LlamaEngine:
             await self._start(slug)
 
     async def complete(self, request: dict, timeout: float) -> Completion:
-        payload = {key: value for key, value in request.items() if key != "model"}
-        payload["stream"] = False
+        payload = build_payload(request, stream=False)
         try:
             async with httpx.AsyncClient(timeout=timeout) as http:
                 response = await http.post(f"{self.base_url}/v1/chat/completions", json=payload)
@@ -169,8 +216,10 @@ class LlamaEngine:
         body = response.json()
         choice = (body.get("choices") or [{}])[0]
         usage = body.get("usage") or {}
+        visible = ThinkingFilter()
+        content = visible.feed((choice.get("message") or {}).get("content") or "")
         return Completion(
-            content=(choice.get("message") or {}).get("content") or "",
+            content=content + visible.flush(),
             finish_reason=choice.get("finish_reason") or "stop",
             prompt_tokens=int(usage.get("prompt_tokens") or 0),
             completion_tokens=int(usage.get("completion_tokens") or 0),
@@ -182,9 +231,8 @@ class LlamaEngine:
         Les tokens viennent du dernier message de llama-server (usage, sinon timings) ;
         à défaut, chaque morceau compte pour un token de sortie.
         """
-        payload = {key: value for key, value in request.items() if key != "model"}
-        payload["stream"] = True
-        payload["stream_options"] = {"include_usage": True}
+        payload = build_payload(request, stream=True)
+        visible = ThinkingFilter()
         parts: list[str] = []
         finish = "stop"
         prompt_tokens = completion_tokens = chunks = 0
@@ -212,8 +260,10 @@ class LlamaEngine:
                         for choice in event.get("choices") or []:
                             piece = (choice.get("delta") or {}).get("content")
                             if piece:
-                                parts.append(piece)
                                 chunks += 1
+                                piece = visible.feed(piece)
+                            if piece:
+                                parts.append(piece)
                                 await on_delta(piece)
                             if choice.get("finish_reason"):
                                 finish = choice["finish_reason"]
@@ -223,6 +273,10 @@ class LlamaEngine:
                         completion_tokens = int(
                             usage.get("completion_tokens") or timings.get("predicted_n") or completion_tokens
                         )
+                    rest = visible.flush()
+                    if rest:
+                        parts.append(rest)
+                        await on_delta(rest)
         except httpx.TimeoutException as exc:
             raise EngineError("runtime_error", "Le moteur n'a pas répondu à temps.") from exc
         except httpx.HTTPError as exc:

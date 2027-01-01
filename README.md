@@ -18,7 +18,7 @@ Lancement de la version 1.0 : 1er décembre 2026.
 ## Branches
 
 - `main` : production. Seul un tag `vX.Y` y est déployé.
-- `develop` : intégration, déployée automatiquement en préproduction.
+- `develop` : intégration. C'est elle qui est installée sur le VPS partagé (`vps/README.md`).
 - `feat/<volet>-<sujet>` : une branche par sous-tâche du planning.
 
 ## Règles de travail

@@ -1,0 +1,101 @@
+name: Installation VPS et vrai modèle
+
+# Exécute vps/deployer.sh sur une machine Ubuntu neuve avec Nginx, puis fait
+# répondre un vrai modèle léger sur processeur, du SDK jusqu'à l'agent.
+on:
+  pull_request:
+    paths: ["vps/**", "infra/docker-compose.yml", "server/app/**", "server/Dockerfile", "agent/src/**", ".github/workflows/vps.yml"]
+  workflow_dispatch:
+
+jobs:
+  installation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Préparer la machine comme le VPS
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq nginx
+          sudo systemctl start nginx
+          sudo mkdir -p /srv/apps && sudo chown "$USER" /srv/apps
+          cp -r "$GITHUB_WORKSPACE" /srv/apps/maillon
+          echo "127.0.0.1 maillon.psikalab.space appmaillon.psikalab.space" | sudo tee -a /etc/hosts
+
+      - name: Installer, puis relancer (mise à jour)
+        run: |
+          cd /srv/apps/maillon
+          SANS_HTTPS=1 bash vps/deployer.sh
+          SANS_HTTPS=1 bash vps/deployer.sh
+          ls -l vps/sauvegardes/*.dump
+
+      - name: Vérifier à travers Nginx
+        run: |
+          curl -fsS http://appmaillon.psikalab.space/health; echo
+          curl -fsS http://appmaillon.psikalab.space/connexion | grep -q "<title>Maillon"
+          curl -fsS http://maillon.psikalab.space/ | grep -q "Chaque machine compte"
+          docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
+
+      - name: Ajouter le modèle depuis Hugging Face
+        run: |
+          docker exec maillon-production-server-1 python -m app.cli add-hf qwen3-1.7b \
+            --repo ggml-org/Qwen3-1.7B-GGUF --quant Q4_K_M --name "Qwen3 1.7B" \
+            --min-vram 2000 --cpu --min-ram 3000 --context 4096 --price-input 50000 --price-output 150000
+
+      - name: Inscrire et lancer une machine sans GPU
+        env:
+          MAILLON_LLAMA_ARGS: "--reasoning-budget 0"
+          MAILLON_MAX_THREADS: "4"
+        run: |
+          python3 -m venv /tmp/va && /tmp/va/bin/pip install -q ./agent openai
+          docker pull -q ghcr.io/ggml-org/llama.cpp:server
+          /tmp/va/bin/maillon-agent info
+          python3 infra/demo/preparer_test.py --server http://appmaillon.psikalab.space --machine "Runner" > /tmp/prep.txt
+          grep -oE 'mk_live_[A-Za-z0-9_-]+' /tmp/prep.txt | head -1 > /tmp/key
+          grep -oE 'client-[a-z0-9]+@test.maillon' /tmp/prep.txt | head -1 > /tmp/client
+          docker exec maillon-production-server-1 python -m app.cli topup "$(cat /tmp/client)" 5
+          python3 - <<'PY'
+          import os, pty, re, select, sys, time
+          token = re.search(r"\bme_[A-Za-z0-9_-]+", open("/tmp/prep.txt").read()).group(0)
+          pid, fd = pty.fork()
+          if pid == 0:
+              os.execv("/tmp/va/bin/maillon-agent", ["maillon-agent", "enroll", "--server", "http://localhost:8020"])
+          time.sleep(5); os.write(fd, (token + "\n").encode()); out = b""
+          try:
+              while select.select([fd], [], [], 30)[0]: out += os.read(fd, 4096)
+          except OSError: pass
+          print(out.decode(errors="replace").replace(token, "***"))
+          sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))
+          PY
+          nohup /tmp/va/bin/maillon-agent run > /tmp/agent.log 2>&1 &
+          for i in $(seq 1 120); do grep -q "prêt" /tmp/agent.log && break; sleep 3; done
+          cat /tmp/agent.log; grep -q "prêt" /tmp/agent.log
+
+      - name: Poser de vraies questions par le SDK OpenAI
+        run: |
+          cat > /tmp/q.py <<'PY'
+          import time
+          from openai import OpenAI
+          c = OpenAI(base_url="http://appmaillon.psikalab.space/v1", api_key=open("/tmp/key").read().strip(), max_retries=0, timeout=150)
+          Q = ["Résume en 3 points : Bonjour, j'ai commandé le 2 décembre et le colis est arrivé le 12, avec 10 jours de retard. L'écran était fissuré. Je veux être remboursé, pas un échange.",
+               "Classe chaque message par un seul mot parmi retard, remboursement, fraude, question :\n1. Où en est ma commande ?\n2. On m'a débité deux fois !\n3. Quelqu'un a utilisé ma carte",
+               "Extrais nom, montant et objet en JSON : Mme Ngo Bassa sollicite un prêt de 750 000 FCFA pour l'achat d'un congélateur."]
+          for q in Q:
+              t = time.monotonic(); first = None; text = ""; usage = None
+              for ch in c.chat.completions.create(model="qwen3-1.7b", stream=True, stream_options={"include_usage": True}, max_tokens=250, temperature=0.2, messages=[{"role": "user", "content": q}]):
+                  if ch.choices and ch.choices[0].delta.content:
+                      first = first or time.monotonic() - t; text += ch.choices[0].delta.content
+                  usage = ch.usage or usage
+              total = time.monotonic() - t
+              print("-" * 70, "\n", q[:60], "…\n\n", text.strip(), sep="")
+              print(f"\n[1er mot {first:.1f} s, total {total:.1f} s, {usage.prompt_tokens}+{usage.completion_tokens} tokens, {usage.completion_tokens / (total - first):.1f} tokens/s]")
+              assert text.strip() and usage.completion_tokens
+          PY
+          /tmp/va/bin/python /tmp/q.py
+
+      - name: Journaux
+        if: failure()
+        run: |
+          tail -40 /tmp/agent.log || true
+          tail -40 ~/.maillon-agent/engine.log ~/.config/maillon*/engine.log 2>/dev/null || true
+          docker logs --tail 60 maillon-production-server-1 || true

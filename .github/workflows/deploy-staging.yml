@@ -1,9 +1,9 @@
 name: Déploiement en préproduction
 
-# Chaque fusion dans develop met à jour la préproduction.
+# À la main seulement : Maillon tourne sur le VPS partagé, mis à jour par
+# vps/deployer.sh (voir vps/README.md). Ce workflow sert si un VPS réservé à
+# Maillon, avec une préproduction, est installé un jour.
 on:
-  push:
-    branches: [develop]
   workflow_dispatch:
 
 concurrency:

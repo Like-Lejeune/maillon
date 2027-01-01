@@ -17,6 +17,7 @@ services:
       STAGING_DOMAIN: ${STAGING_DOMAIN:?STAGING_DOMAIN manquant}
       API_DOMAIN: ${API_DOMAIN:?API_DOMAIN manquant}
       APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN manquant}
+      SITE_DOMAIN: ${SITE_DOMAIN:?SITE_DOMAIN manquant}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

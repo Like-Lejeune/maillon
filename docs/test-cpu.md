@@ -31,9 +31,8 @@ python -m app.cli add-model qwen3-1.7b \
 `--cpu` autorise le modèle sur processeur ; `--min-ram 3000` est la mémoire
 vive demandée (fichier + contexte + marge).
 
-Qwen3 « réfléchit à voix haute » par défaut, ce qui coûte cher sur processeur :
-lancer l'agent avec `MAILLON_LLAMA_ARGS="--reasoning-budget 0"` (à vérifier
-avec la version de llama.cpp installée ; sinon ajouter `/no_think` au message).
+Qwen3 « réfléchit à voix haute » par défaut : depuis la version 0.5.1, l'agent coupe
+cette réflexion lui-même. Il n'y a rien à régler.
 
 ## Ce qu'il faut voir
 

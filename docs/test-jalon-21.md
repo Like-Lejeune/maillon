@@ -35,9 +35,8 @@ Licence Apache 2.0, usage commercial permis. Fichier `Qwen3-8B-Q4_K_M.gguf`
 (environ 5 Go) du dépôt officiel `Qwen/Qwen3-8B-GGUF` sur Hugging Face. **Choix à
 confirmer par `CP`** ; Ministral 3 8B (Apache 2.0 aussi) est l'alternative.
 
-Qwen3 « réfléchit » à voix haute par défaut. Pour des réponses directes, lancer
-l'agent avec `MAILLON_LLAMA_ARGS="--reasoning-budget 0"`. Vérifier d'abord que
-l'option existe dans votre version : `llama-server --help | grep reasoning`.
+Qwen3 « réfléchit » à voix haute par défaut : depuis la version 0.5.1, l'agent coupe
+cette réflexion lui-même.
 
 ## Déroulé (option A)
 
@@ -89,7 +88,7 @@ Le script affiche le jeton d'inscription de la machine et la clé API du client.
 cd agent && bash install.sh                 # Windows : powershell -ExecutionPolicy Bypass -File .\install.ps1
 maillon-agent info                          # la carte et le niveau doivent apparaître
 maillon-agent enroll --server http://localhost:8000
-MAILLON_LLAMA_ARGS="--reasoning-budget 0" maillon-agent run -v
+maillon-agent run -v
 ```
 
 Pour éviter de télécharger une seconde fois les 5 Go : avant `run`, copiez le
@@ -151,7 +150,7 @@ docker compose -f infra/docker-compose.dev.yml exec postgres psql -U maillon -d 
 | « Aucun moteur llama.cpp » | Ni `llama-server` dans le PATH ni Docker : voir les prérequis |
 | Le moteur s'arrête au chargement | Lire `engine.log` à côté de la configuration de l'agent |
 | 503 `no_capacity` | Modèle pas encore prêt sur la machine, ou machine hors ligne : voir le journal de l'agent |
-| Réponse qui commence par `<think>` | Ajouter `MAILLON_LLAMA_ARGS="--reasoning-budget 0"` |
+| Réponse qui commence par `<think>` | Mettre l'agent à jour (0.5.1 ou plus) |
 | `docker compose up` échoue | La construction de l'image du serveur n'a jamais été testée sous Docker : envoyer le message d'erreur |
 
 Notez les résultats et le débit mesuré dans le planning, ligne « Test de bout en bout ».

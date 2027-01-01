@@ -627,7 +627,7 @@ footer .legal{max-width:1240px;margin:40px auto 0;border-top:1px solid var(--lin
     </div>
     <div><b data-i18n="ft.c1">Produit</b><a href="#fonctionnement" data-i18n="nav.how">Fonctionnement</a><a href="#demo" data-i18n="nav.demo">Démo</a><a href="#usages" data-i18n="ft.uses">Cas d'usage</a><a href="#feuille-de-route" data-i18n="nav.road">Feuille de route</a></div>
     <div><b data-i18n="ft.c2">Rejoindre</b><a href="#contact" data-profil="fournisseur" data-i18n="ft.j1">Fournisseurs</a><a href="#developpeurs" data-i18n="ft.j2">Développeurs</a><a href="#contact" data-profil="entreprise" data-i18n="ft.j3">Entreprises</a><a href="#contact" data-profil="investisseur" data-i18n="ft.j4">Investisseurs</a></div>
-    <div><b data-i18n="ft.c3">Maillon</b><a href="#apropos" data-i18n="ft.about">À propos</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a href="#confidentialite" data-i18n="ft.priv">Confidentialité</a></div>
+    <div><b data-i18n="ft.c3">Maillon</b><a href="#apropos" data-i18n="ft.about">À propos</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a href="https://appmaillon.psikalab.space/connexion" data-i18n="ft.login">Se connecter</a><a href="#confidentialite" data-i18n="ft.priv">Confidentialité</a></div>
   </div>
   <div class="legal" id="confidentialite">
     <span>© 2026 Maillon — <span data-i18n="ft.lab">un projet PsikaLab, Yaoundé</span></span>
@@ -659,7 +659,7 @@ const EN = {
 "faq.title":"Frequently asked questions.",
 "ab.kick":"About","ab.title":"Built in Cameroon, designed for Africa.","ab.p1":"Maillon started from a simple observation: our companies need artificial intelligence, our computers sleep half the time, and global services aren't made for us. We connect the two, link by link.","ab.p2":"Maillon is a project of the PsikaLab lab in Yaoundé. Our ambition: AI produced in Africa, for Africa, with the machines that already exist.","ab.v1":"Honest about what exists","ab.v2":"Respect for the owner","ab.v3":"Data kept close","ab.v4":"Accessible to all",
 "ct.kick":"Contact","ct.title":"Let's build it together.","ct.lead":"Investors, pilot companies, machine owners, developers: tell us who you are and we will get back to you quickly.","ct.mail":"Write to us:","ct.city":"Yaoundé, Cameroon","ct.lang":"Replies in French or English","ct.name":"Name","ct.email":"Email","ct.org":"Organisation (optional)","ct.who":"You are","ct.o1":"Investor","ct.o2":"Company (pilot)","ct.o3":"Machine owner","ct.o4":"Developer","ct.o5":"Other","ct.msg":"Message","ct.send":"Prepare my message",
-"ft.tag":"Every machine counts. AI compute delivered by a network of computers, paid in CFA francs.","ft.c1":"Product","ft.uses":"Use cases","ft.c2":"Join","ft.j1":"Providers","ft.j2":"Developers","ft.j3":"Companies","ft.j4":"Investors","ft.c3":"Maillon","ft.about":"About","ft.priv":"Privacy","ft.lab":"a PsikaLab project, Yaoundé","ft.privacy":"This site sets no cookies and sends no data: the form prepares an email in your mail app."
+"ft.tag":"Every machine counts. AI compute delivered by a network of computers, paid in CFA francs.","ft.c1":"Product","ft.uses":"Use cases","ft.c2":"Join","ft.j1":"Providers","ft.j2":"Developers","ft.j3":"Companies","ft.j4":"Investors","ft.c3":"Maillon","ft.login":"Sign in","ft.about":"About","ft.priv":"Privacy","ft.lab":"a PsikaLab project, Yaoundé","ft.privacy":"This site sets no cookies and sends no data: the form prepares an email in your mail app."
 };
 
 const USES = [
@@ -718,7 +718,7 @@ const CODE = {
  py:`<span class="k">from</span> openai <span class="k">import</span> <span class="f">OpenAI</span>
 
 client = <span class="f">OpenAI</span>(
-    base_url=<span class="s">"https://api.maillon…/v1"</span>,  <span class="c"># l'adresse de Maillon</span>
+    base_url=<span class="s">"https://appmaillon.psikalab.space/v1"</span>,  <span class="c"># l'adresse de Maillon</span>
     api_key=<span class="s">"mk_live_…"</span>,                 <span class="c"># votre clé, depuis votre espace</span>
 )
 
@@ -732,7 +732,7 @@ stream = client.chat.completions.<span class="f">create</span>(
  js:`<span class="k">import</span> <span class="f">OpenAI</span> <span class="k">from</span> <span class="s">"openai"</span>;
 
 <span class="k">const</span> client = <span class="k">new</span> <span class="f">OpenAI</span>({
-  baseURL: <span class="s">"https://api.maillon…/v1"</span>,  <span class="c">// l'adresse de Maillon</span>
+  baseURL: <span class="s">"https://appmaillon.psikalab.space/v1"</span>,  <span class="c">// l'adresse de Maillon</span>
   apiKey: <span class="s">"mk_live_…"</span>,
 });
 
@@ -742,7 +742,7 @@ stream = client.chat.completions.<span class="f">create</span>(
   stream: <span class="k">true</span>,
 });
 <span class="k">for await</span> (<span class="k">const</span> chunk <span class="k">of</span> stream) process.stdout.<span class="f">write</span>(chunk.choices[0]?.delta?.content ?? <span class="s">""</span>);`,
- sh:`curl https://api.maillon…/v1/chat/completions \\
+ sh:`curl https://appmaillon.psikalab.space/v1/chat/completions \\
   -H <span class="s">"Authorization: Bearer mk_live_…"</span> \\
   -H <span class="s">"Content-Type: application/json"</span> \\
   -H <span class="s">"Accept-Language: fr"</span> \\

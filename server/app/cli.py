@@ -22,6 +22,13 @@ Un modèle léger, utilisable aussi sur les machines sans GPU :
 --cpu autorise le modèle sur processeur seul ; --min-ram est la mémoire vive
 nécessaire dans ce cas (en Mio), un peu plus que la taille du fichier.
 
+Plus simple pour un modèle de Hugging Face : l'adresse, l'empreinte et la taille
+sont lues sur le dépôt, sans télécharger le fichier :
+
+    python -m app.cli add-hf qwen3-1.7b --repo ggml-org/Qwen3-1.7B-GGUF --quant Q4_K_M \
+        --name "Qwen3 1.7B" --min-vram 2000 --cpu --min-ram 3000 --context 4096 \
+        --price-input 50000 --price-output 150000
+
 Les prix sont en micro-crédits par million de tokens.
 
 Créditer un compte après un paiement reçu (mobile money, virement), en crédits :
@@ -110,6 +117,45 @@ async def _add_model(args: argparse.Namespace) -> int:
         await engine.dispose()
 
 
+def pick_hf_file(entries: list[dict], quant: str) -> dict:
+    """Le fichier GGUF du dépôt qui porte cette quantification, avec son empreinte."""
+    files = [
+        e for e in entries
+        if e.get("path", "").lower().endswith(".gguf")
+        and quant.lower() in e["path"].lower()
+        and "mmproj" not in e["path"].lower()
+    ]
+    if len(files) != 1:
+        names = ", ".join(e["path"] for e in files or entries if e.get("path", "").lower().endswith(".gguf"))
+        raise ValueError(f"{len(files)} fichier(s) pour « {quant} ». Fichiers du dépôt : {names or 'aucun GGUF'}")
+    if not (files[0].get("lfs") or {}).get("oid"):
+        raise ValueError(f"Empreinte absente pour {files[0]['path']}.")
+    return files[0]
+
+
+def _resolve_hf(args: argparse.Namespace) -> bool:
+    import json
+    import urllib.request
+
+    if not re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", args.repo):
+        print("Dépôt invalide (attendu : auteur/nom).", file=sys.stderr)
+        return False
+    base = "https://huggingface.co"
+    try:
+        with urllib.request.urlopen(f"{base}/api/models/{args.repo}", timeout=30) as response:
+            revision = json.load(response)["sha"]
+        with urllib.request.urlopen(f"{base}/api/models/{args.repo}/tree/{revision}", timeout=30) as response:
+            entry = pick_hf_file(json.load(response), args.quant)
+    except (OSError, ValueError, KeyError) as error:
+        print(f"Hugging Face : {error}", file=sys.stderr)
+        return False
+    # Adresse figée sur cette version du dépôt : le fichier ne peut pas changer sous l'empreinte.
+    args.url = f"{base}/{args.repo}/resolve/{revision}/{entry['path']}"
+    args.sha256, args.size = entry["lfs"]["oid"], entry["lfs"].get("size") or entry["size"]
+    print(f"Fichier : {entry['path']} ({args.size / 1e9:.2f} Go), empreinte {args.sha256[:12]}…")
+    return True
+
+
 async def _topup(args: argparse.Namespace) -> int:
     from decimal import Decimal, InvalidOperation
 
@@ -148,18 +194,23 @@ def main() -> int:
     create = commands.add_parser("create-admin", help="Créer un compte admin")
     create.add_argument("email")
     create.add_argument("name")
-    model = commands.add_parser("add-model", help="Ajouter ou mettre à jour un modèle du catalogue")
-    model.add_argument("slug")
-    model.add_argument("--name", required=True)
-    model.add_argument("--url", required=True, help="Adresse HTTPS du fichier GGUF")
-    model.add_argument("--sha256", required=True)
-    model.add_argument("--size", type=int, required=True, help="Taille du fichier en octets")
-    model.add_argument("--min-vram", type=int, required=True, help="Mémoire GPU minimale, en Mio")
-    model.add_argument("--cpu", action="store_true", help="Le modèle tourne aussi sur processeur seul")
-    model.add_argument("--min-ram", type=int, default=0, help="Mémoire vive nécessaire sur processeur, en Mio")
-    model.add_argument("--context", type=int, default=8192)
-    model.add_argument("--price-input", type=int, required=True)
-    model.add_argument("--price-output", type=int, required=True)
+    direct = commands.add_parser("add-model", help="Ajouter ou mettre à jour un modèle du catalogue")
+    direct.add_argument("slug")
+    direct.add_argument("--url", required=True, help="Adresse HTTPS du fichier GGUF")
+    direct.add_argument("--sha256", required=True)
+    direct.add_argument("--size", type=int, required=True, help="Taille du fichier en octets")
+    hub = commands.add_parser("add-hf", help="Ajouter un modèle GGUF publié sur Hugging Face")
+    hub.add_argument("slug")
+    hub.add_argument("--repo", required=True, help="Dépôt, ex. ggml-org/Qwen3-1.7B-GGUF")
+    hub.add_argument("--quant", default="Q4_K_M", help="Quantification du fichier, ex. Q4_K_M")
+    for model in (direct, hub):
+        model.add_argument("--name", required=True)
+        model.add_argument("--min-vram", type=int, required=True, help="Mémoire GPU minimale, en Mio")
+        model.add_argument("--cpu", action="store_true", help="Le modèle tourne aussi sur processeur seul")
+        model.add_argument("--min-ram", type=int, default=0, help="Mémoire vive nécessaire sur processeur, en Mio")
+        model.add_argument("--context", type=int, default=8192)
+        model.add_argument("--price-input", type=int, required=True)
+        model.add_argument("--price-output", type=int, required=True)
     top = commands.add_parser("topup", help="Créditer un compte (paiement reçu hors plateforme)")
     top.add_argument("email")
     top.add_argument("credits", help="Montant en crédits, ex. 25 ou 2.5")
@@ -168,7 +219,9 @@ def main() -> int:
 
     if args.command == "topup":
         return asyncio.run(_topup(args))
-    if args.command == "add-model":
+    if args.command == "add-hf" and not _resolve_hf(args):
+        return 1
+    if args.command in ("add-model", "add-hf"):
         return asyncio.run(_add_model(args))
 
     password = getpass.getpass("Mot de passe (10 caractères minimum) : ")

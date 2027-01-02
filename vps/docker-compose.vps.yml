@@ -1,0 +1,14 @@
+# Complète infra/docker-compose.yml pour le VPS partagé : port local pour Nginx et limites.
+# infra/edge (Caddy) n'est PAS utilisé ici : Nginx tient déjà les ports 80 et 443.
+services:
+  server:
+    ports:
+      - "127.0.0.1:8020:8000"
+    mem_limit: 600m
+    cpus: 1
+  postgres:
+    mem_limit: 600m
+    cpus: 1
+  redis:
+    mem_limit: 200m
+    cpus: 0.5

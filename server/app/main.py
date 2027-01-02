@@ -4,6 +4,7 @@ Les routes du contrat (docs/openapi.yaml) s'ajoutent tâche par tâche.
 """
 
 import asyncio
+import logging
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
@@ -17,6 +18,7 @@ from app.config import get_settings
 from app.dispatch import Dispatcher
 from app.errors import install_error_handlers
 from app.i18n import LanguageMiddleware
+from app.recovery import recover_interrupted_jobs
 from app.routers import account, agent, agent_ws, api_keys, auth, inference, machines
 
 
@@ -28,6 +30,11 @@ async def lifespan(app: FastAPI):
     app.state.redis = Redis.from_url(settings.redis_url, socket_connect_timeout=2)
     app.state.agent_hub = AgentHub(app.state.session_factory)
     app.state.dispatcher = Dispatcher(app.state.session_factory, app.state.agent_hub, settings)
+    try:
+        await recover_interrupted_jobs(app.state.session_factory)
+    except Exception:
+        # Base injoignable ou pas encore migrée : /health le dira, le serveur démarre quand même.
+        logging.getLogger("maillon").exception("Remise en ordre au démarrage impossible")
     sweeper = asyncio.create_task(
         app.state.agent_hub.run_sweeper(
             settings.presence_sweep_seconds, settings.heartbeat_timeout_seconds

@@ -32,7 +32,7 @@ from app.agent_hub import (
 )
 from app.config import get_settings
 from app.models import Machine
-from app.schemas import Hardware
+from app.schemas import Hardware, Text
 from app.security import AGENT_TOKEN_PREFIX, token_digest
 from app.tiers import ELIGIBLE_SQL, compute_tier
 
@@ -43,15 +43,15 @@ MAX_INVALID_MESSAGES = 5
 
 
 class HelloData(BaseModel):
-    agent_version: str = Field(min_length=1, max_length=40)
+    agent_version: Text = Field(min_length=1, max_length=40)
     hardware: Hardware
-    cached_models: list[str] = Field(default_factory=list, max_length=100)
+    cached_models: list[Text] = Field(default_factory=list, max_length=100)
     accepting: bool = True
 
 
 class ModelCachedData(BaseModel):
-    model: str = Field(min_length=1, max_length=120)
-    sha256: str = Field(min_length=64, max_length=64)
+    model: Text = Field(min_length=1, max_length=120)
+    sha256: Text = Field(min_length=64, max_length=64)
 
 
 class HeartbeatData(BaseModel):

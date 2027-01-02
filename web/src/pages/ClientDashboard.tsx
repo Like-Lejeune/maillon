@@ -4,6 +4,7 @@ import { api, ApiError, type ApiKey, type Balance, type CreatedApiKey, type Ledg
 import {
   formatCompact,
   formatCredits,
+  formatCreditsExact,
   formatDateTime,
   formatInteger,
   formatSignedCredits,
@@ -359,7 +360,7 @@ function LedgerPanel({ entries }: { entries: LedgerEntry[] }) {
                   <td>{t(`ledger.${entry.type}` as MessageKey)}</td>
                   <td>{entry.note ?? "—"}</td>
                   <td className="num">{formatSignedCredits(entry.amount)}</td>
-                  <td className="num">{formatCredits(entry.balance_after)}</td>
+                  <td className="num">{formatCreditsExact(entry.balance_after)}</td>
                 </tr>
               ))}
             </tbody>

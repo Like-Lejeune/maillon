@@ -110,7 +110,7 @@ const fr = {
   "first.title": "Premier appel",
   "first.text":
     "L'API suit le format OpenAI : un code existant fonctionne en changeant l'adresse et la clé. Chaque requête est débitée de votre solde selon les tokens consommés.",
-  "first.model": "<nom du modèle>",
+  "first.model": "qwen3-1.7b",
   "first.hello": "Bonjour",
 
   "ledger.title": "Derniers mouvements",
@@ -229,7 +229,7 @@ const en: Record<MessageKey, string> = {
   "first.title": "First call",
   "first.text":
     "The API follows the OpenAI format: existing code works by changing the address and the key. Each request is charged to your balance based on the tokens used.",
-  "first.model": "<model name>",
+  "first.model": "qwen3-1.7b",
   "first.hello": "Hello",
 
   "ledger.title": "Recent transactions",

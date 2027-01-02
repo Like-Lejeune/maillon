@@ -223,3 +223,12 @@ td.mono { white-space: nowrap; }
 
 /* Haut de la carte de connexion : marque et choix de la langue */
 .auth-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+
+/* Noms choisis par l'utilisateur : un mot très long passe à la ligne au lieu de déborder. */
+.notice p,
+td:first-child {
+  overflow-wrap: anywhere;
+}
+td:first-child {
+  min-width: 9rem;
+}

@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Callable
 
 from websockets.asyncio.client import ClientConnection, connect
-from websockets.exceptions import ConnectionClosed, InvalidStatus, InvalidURI
+from websockets.exceptions import ConnectionClosed, InvalidStatus, InvalidURI, WebSocketException
 
 import httpx
 
@@ -149,8 +149,13 @@ class AgentRunner:
                 # La connexion avait abouti avant de tomber : attente remise à zéro.
                 delay = BACKOFF_START
                 logger.warning("Connexion perdue (%s).", session.reason)
-            except (OSError, ConnectionClosed, InvalidStatus, asyncio.TimeoutError) as exc:
+            except (OSError, WebSocketException, asyncio.TimeoutError) as exc:
+                # Toute anomalie réseau : serveur qui redémarre, box, portail Wi-Fi qui
+                # répond à la place du serveur…
                 logger.warning("Connexion impossible (%s).", _describe(exc))
+            except Exception:
+                # Une machine sans surveillance doit revenir seule, quoi qu'il arrive.
+                logger.exception("Erreur inattendue, nouvelle tentative.")
             wait = with_jitter(delay)
             logger.info("Nouvelle tentative dans %.0f s.", wait)
             await asyncio.sleep(wait)

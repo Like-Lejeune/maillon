@@ -2,17 +2,36 @@
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+
+def storable(value: str) -> str:
+    """Refuse ce que PostgreSQL ne peut pas enregistrer (caractère nul, demi-caractère Unicode)."""
+    if "\x00" in value:
+        raise ValueError("caractère nul interdit / null character not allowed")
+    try:
+        value.encode()
+    except UnicodeEncodeError as exc:
+        raise ValueError("texte Unicode invalide / invalid Unicode text") from exc
+    return value
+
+
+def clean_text(value, limit: int) -> str:
+    """Texte reçu d'une machine, rendu enregistrable et raccourci."""
+    return str(value).replace("\x00", "").encode(errors="replace").decode()[:limit]
+
+
+Text = Annotated[str, AfterValidator(storable)]
 
 
 class RegisterRequest(BaseModel):
     email: EmailStr
     # Argon2 accepte de longs mots de passe ; la borne haute évite d'en faire
     # un moyen de saturer le serveur.
-    password: str = Field(min_length=10, max_length=256)
-    name: str = Field(min_length=1, max_length=120)
+    password: Text = Field(min_length=10, max_length=256)
+    name: Text = Field(min_length=1, max_length=120)
     # Un compte admin ne se crée jamais par l'API (voir app/cli.py).
     role: Literal["client", "provider"]
 
@@ -27,7 +46,7 @@ class RegisterRequest(BaseModel):
 
 class LoginRequest(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=1, max_length=256)
+    password: Text = Field(min_length=1, max_length=256)
 
 
 class UserOut(BaseModel):
@@ -49,7 +68,7 @@ class SessionOut(BaseModel):
 
 # ------------------------------------------------------------------ clés API
 class ApiKeyCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=80)
+    name: Text = Field(min_length=1, max_length=80)
 
     @field_validator("name")
     @classmethod
@@ -78,8 +97,8 @@ class ApiKeyCreated(ApiKeyOut):
 
 # ------------------------------------------------------------------ machines
 class Hardware(BaseModel):
-    os: str = Field(min_length=1, max_length=120)
-    gpu_model: str | None = Field(default=None, max_length=200)
+    os: Text = Field(min_length=1, max_length=120)
+    gpu_model: Text | None = Field(default=None, max_length=200)
     vram_mb: int = Field(default=0, ge=0, le=10_000_000)
     cpu_cores: int = Field(ge=1, le=4096)
     ram_mb: int = Field(ge=1, le=100_000_000)
@@ -148,7 +167,7 @@ class MachineCreated(BaseModel):
 
 class EnrollRequest(BaseModel):
     enrollment_token: str = Field(min_length=10, max_length=200)
-    agent_version: str = Field(min_length=1, max_length=40)
+    agent_version: Text = Field(min_length=1, max_length=40)
     hardware: Hardware
 
 

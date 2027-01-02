@@ -23,10 +23,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import billing
 from app.i18n import tr
-from app.deps import get_api_key_user, get_db
+from app.deps import get_api_key_user, get_db, get_redis
 from app.dispatch import JobFailed
 from app.errors import ApiError
 from app.models import Model
+from app.ratelimit import check_rate_limit
+from app.schemas import Text
+
+# Au-delà, le texte ne peut pas tenir dans le contexte du modèle (un token fait
+# rarement plus de quelques octets). La borne absolue protège aussi le canal des
+# machines, qui refuse les messages de plus de 4 Mo.
+MAX_BYTES_PER_TOKEN = 20
+MAX_PROMPT_BYTES = 2_000_000
 
 router = APIRouter(prefix="/v1", tags=["Inférence"])
 
@@ -58,7 +66,7 @@ async def list_models(
 
 class ChatMessage(BaseModel):
     role: Literal["system", "user", "assistant"]
-    content: str = Field(max_length=200_000)
+    content: Text = Field(max_length=200_000)
 
 
 class StreamOptions(BaseModel):
@@ -70,15 +78,15 @@ class ChatCompletionRequest(BaseModel):
     # Les clients OpenAI envoient parfois d'autres paramètres : ils sont ignorés.
     model_config = ConfigDict(extra="ignore")
 
-    model: str = Field(min_length=1, max_length=120)
+    model: Text = Field(min_length=1, max_length=120)
     messages: list[ChatMessage] = Field(min_length=1, max_length=500)
     stream: bool = False
     stream_options: StreamOptions | None = None
     max_tokens: int | None = Field(default=None, ge=1, le=32_768)
     temperature: float | None = Field(default=None, ge=0, le=2)
     top_p: float | None = Field(default=None, ge=0, le=1)
-    stop: str | list[str] | None = None
-    seed: int | None = None
+    stop: Text | list[Text] | None = None
+    seed: int | None = Field(default=None, ge=-(2**63), le=2**63 - 1)
 
     @field_validator("stop")
     @classmethod
@@ -94,8 +102,10 @@ async def create_chat_completion(
     request: Request,
     auth=Depends(get_api_key_user),
     db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
 ) -> dict | StreamingResponse:
     user, api_key = auth
+    await check_rate_limit(redis, api_key.id, api_key.rate_limit_per_min)
     model = (
         await db.execute(select(Model).where(Model.slug == payload.model, Model.is_active.is_(True)))
     ).scalar_one_or_none()
@@ -109,6 +119,19 @@ async def create_chat_completion(
             ),
             code="model_not_found",
             param="model",
+        )
+
+    size = sum(len(message.content.encode()) for message in payload.messages)
+    if size > min(model.context_length * MAX_BYTES_PER_TOKEN, MAX_PROMPT_BYTES):
+        raise ApiError(
+            400,
+            "invalid_request_error",
+            tr(
+                f"Texte trop long pour ce modèle, limité à {model.context_length} tokens. Découpez-le en plusieurs requêtes.",
+                f"Text too long for this model, limited to {model.context_length} tokens. Split it into several requests.",
+            ),
+            code="context_length_exceeded",
+            param="messages",
         )
 
     forwarded = payload.model_dump(exclude_none=True, exclude={"stream", "stream_options"})

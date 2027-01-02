@@ -68,7 +68,7 @@ async def list_ledger(
 ) -> LedgerPage:
     before = None
     if cursor is not None:
-        if not cursor.isdigit():
+        if not (cursor.isascii() and cursor.isdigit() and int(cursor) < 2**63):
             raise ApiError(400, "invalid_request_error", tr("Curseur invalide.", "Invalid cursor."), param="cursor")
         before = int(cursor)
     rows = (
@@ -103,6 +103,8 @@ async def get_usage(
     db: AsyncSession = Depends(get_db),
 ) -> list[UsageRow]:
     """Consommation par jour (UTC) et par modèle, tâches réussies seulement, bornes incluses."""
+    if to.year > 2200 or from_.year < 2000:
+        raise ApiError(400, "invalid_request_error", tr("Date hors limites.", "Date out of range."), param="from")
     if to < from_:
         raise ApiError(400, "invalid_request_error", tr("« to » doit suivre « from ».", "\"to\" must come after \"from\"."), param="to")
     if (to - from_).days >= MAX_USAGE_DAYS:

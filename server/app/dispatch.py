@@ -41,8 +41,12 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.tiers import ELIGIBLE_SQL
 from app.config import Settings
+from app.schemas import clean_text
 
 logger = logging.getLogger("maillon.dispatch")
+
+
+_FREE_MACHINE = "UPDATE machines SET current_job_id = NULL WHERE current_job_id = :job"
 
 
 @dataclass
@@ -85,6 +89,8 @@ class _Running:
     result: asyncio.Future
     accepted_at: float | None = None
     sink: asyncio.Queue | None = None  # morceaux de réponse, en mode flux
+    prompt_bytes: int = 0
+    streamed_bytes: int = 0
 
 
 class Dispatcher:
@@ -102,10 +108,11 @@ class Dispatcher:
     ) -> JobOutcome:
         try:
             return await self._run(job_id, model_slug, request, sink)
-        except asyncio.CancelledError:
-            await asyncio.shield(
-                self._finish_job(job_id, "failed", "client_disconnected", "Le client s'est déconnecté.")
-            )
+        except JobFailed:
+            raise
+        except BaseException as exc:
+            gone = isinstance(exc, asyncio.CancelledError)
+            await asyncio.shield(self._clean_up(job_id, gone))
             raise
         finally:
             self._streamed.discard(job_id)
@@ -149,7 +156,11 @@ class Dispatcher:
         sink: asyncio.Queue | None = None,
     ) -> JobOutcome:
         loop = asyncio.get_running_loop()
-        running = _Running(machine_id, attempt_id, asyncio.Event(), loop.create_future(), sink=sink)
+        running = _Running(
+            machine_id, attempt_id, asyncio.Event(), loop.create_future(), sink=sink,
+            prompt_bytes=sum(len(str(m.get("content", "")).encode()) for m in request.get("messages", [])) + 64
+            + 16 * len(request.get("messages", [])),
+        )
         self._running[job_id] = running
         try:
             sent = await self._hub.send(
@@ -232,10 +243,11 @@ class Dispatcher:
         content = data.get("content")
         if isinstance(content, str) and content:
             self._streamed.add(job_id)
+            running.streamed_bytes += len(content.encode(errors="replace"))
             running.sink.put_nowait(content)
 
     async def _abandon(self, running: _Running, job_id) -> None:
-        await self._fail_attempt(running, job_id, "failed", "Client déconnecté.")
+        await self._fail_attempt(running, job_id, "failed", "Client déconnecté.", blame=False)
         await self._hub.send(running.machine_id, _message("job.cancel", {"job_id": str(job_id), "reason": "client_gone"}))
 
     async def on_result(self, machine_id: uuid.UUID, data: dict) -> None:
@@ -245,11 +257,15 @@ class Dispatcher:
         if running is None or running.machine_id != machine_id or running.result.done():
             return
         started = running.accepted_at or time.monotonic()
+        content = clean_text(data.get("content") or "", 4_000_000)
+        # Les tokens sont déclarés par la machine : un token fait au moins un octet,
+        # donc jamais plus de tokens facturés que d'octets réellement reçus ou envoyés.
+        received = running.streamed_bytes or len(content.encode())
         outcome = JobOutcome(
-            content=str(data.get("content") or ""),
+            content=content,
             finish_reason="length" if data.get("finish_reason") == "length" else "stop",
-            prompt_tokens=_non_negative_int(data.get("prompt_tokens")),
-            completion_tokens=_non_negative_int(data.get("completion_tokens")),
+            prompt_tokens=min(_non_negative_int(data.get("prompt_tokens")), running.prompt_bytes),
+            completion_tokens=min(_non_negative_int(data.get("completion_tokens")), received + 16),
             compute_ms=int((time.monotonic() - started) * 1000),
         )
         async with self._session_factory() as db:
@@ -267,7 +283,9 @@ class Dispatcher:
             )
             await self._release(db, machine_id, job_id, succeeded=True)
             await db.commit()
-        running.result.set_result(outcome)
+        # Le client a pu partir pendant l'écriture en base.
+        if not running.result.done():
+            running.result.set_result(outcome)
         await self._notify_capacity()
 
     async def on_error(self, machine_id: uuid.UUID, data: dict) -> None:
@@ -275,9 +293,10 @@ class Dispatcher:
         running = self._running.get(job_id) if job_id else None
         if running is None or running.machine_id != machine_id or running.result.done():
             return
-        code = str(data.get("code") or "runtime_error")[:40]
-        message = str(data.get("message") or "Erreur sur la machine.")[:300]
-        await self._fail_attempt(running, job_id, "failed", message)
+        code = clean_text(data.get("code") or "runtime_error", 40)
+        message = clean_text(data.get("message") or "Erreur sur la machine.", 300)
+        # Requête refusée par le moteur : la machine n'y est pour rien.
+        await self._fail_attempt(running, job_id, "failed", message, blame=code != "invalid_request")
         running.accepted.set()
         if code == "invalid_request":
             # La requête elle-même est en cause : une autre machine échouerait de même.
@@ -290,14 +309,16 @@ class Dispatcher:
                 502, "server_error", code, "La machine n'a pas pu traiter la requête. Réessayez.",
                 retryable=True, reassign=True, message_en="The machine could not process the request. Please retry.",
             )
-        running.result.set_exception(failure)
+        if not running.result.done():
+            running.result.set_exception(failure)
 
     async def on_machine_lost(self, machine_id: uuid.UUID) -> None:
         for job_id, running in list(self._running.items()):
             if running.machine_id == machine_id and not running.result.done():
                 await self._fail_attempt(running, job_id, "machine_lost", "Machine déconnectée pendant la tâche.")
                 running.accepted.set()
-                running.result.set_exception(self._lost())
+                if not running.result.done():
+                    running.result.set_exception(self._lost())
 
     async def on_capacity_changed(self) -> None:
         await self._notify_capacity()
@@ -369,9 +390,12 @@ class Dispatcher:
             await db.commit()
         return machine_id, attempt_id
 
-    async def _fail_attempt(self, running: _Running, job_id, attempt_status: str, message: str) -> None:
+    async def _fail_attempt(
+        self, running: _Running, job_id, attempt_status: str, message: str, blame: bool = True
+    ) -> None:
         """Clôt l'essai en échec et libère la machine. Le statut final de la tâche est
-        posé par run(), une fois tous les essais faits."""
+        posé par run(), une fois tous les essais faits. blame=False : l'échec ne vient
+        pas de la machine, sa fiabilité ne baisse pas."""
         async with self._session_factory() as db:
             await db.execute(
                 text(
@@ -380,7 +404,29 @@ class Dispatcher:
                 ),
                 {"status": attempt_status, "message": message, "attempt": running.attempt_id},
             )
-            await self._release(db, running.machine_id, job_id, succeeded=False)
+            if blame:
+                await self._release(db, running.machine_id, job_id, succeeded=False)
+            else:
+                await db.execute(text(_FREE_MACHINE), {"job": job_id})
+            await db.commit()
+        await self._notify_capacity()
+
+    async def _clean_up(self, job_id, client_gone: bool) -> None:
+        """Fin anormale à n'importe quel moment, même entre le choix d'une machine et
+        l'envoi de la tâche : rien ne doit rester réservé."""
+        if client_gone:
+            await self._finish_job(job_id, "failed", "client_disconnected", "Le client s'est déconnecté.")
+        else:
+            await self._finish_job(job_id, "failed", "internal_error", "Erreur interne.")
+        async with self._session_factory() as db:
+            await db.execute(text(_FREE_MACHINE), {"job": job_id})
+            await db.execute(
+                text(
+                    "UPDATE job_attempts SET status = 'failed', finished_at = now() "
+                    "WHERE job_id = :job AND finished_at IS NULL"
+                ),
+                {"job": job_id},
+            )
             await db.commit()
         await self._notify_capacity()
 

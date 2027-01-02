@@ -13,10 +13,20 @@ export function formatCredits(micro: number): string {
   return credits().format(micro / MICRO);
 }
 
+/** Dans le registre, une requête coûte souvent bien moins d'un centième de crédit :
+ *  on montre alors les décimales utiles plutôt que « 0,00 ». */
+function exact(): Intl.NumberFormat {
+  return new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+}
+
+export function formatCreditsExact(micro: number): string {
+  return exact().format(micro / MICRO);
+}
+
 /** Montant signé : « + 10,00 » ou « − 1,86 » (vrai signe moins). */
 export function formatSignedCredits(micro: number): string {
   const sign = micro < 0 ? "−" : "+";
-  return `${sign} ${credits().format(Math.abs(micro) / MICRO)}`;
+  return `${sign} ${exact().format(Math.abs(micro) / MICRO)}`;
 }
 
 export function formatInteger(value: number): string {

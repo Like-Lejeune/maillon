@@ -185,3 +185,38 @@ async def test_suspended_message_stops_with_the_reason(tmp_path):
                 await runner(port, tmp_path).run_forever()
     assert stopped.value.exit_code == connection.EXIT_SUSPENDED
     assert "résultats faux" in str(stopped.value)
+
+
+@pytest.mark.parametrize("reply", [
+    b"",  # serveur qui redémarre : connexion fermée sans réponse
+    b"n'importe quoi\r\n\r\n",
+    b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 5\r\n\r\nlogin",  # portail Wi-Fi
+    b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n",
+])
+async def test_never_gives_up_on_broken_replies(tmp_path, monkeypatch, reply):
+    monkeypatch.setattr(connection, "BACKOFF_START", 0.01)
+    monkeypatch.setattr(connection, "BACKOFF_MAX", 0.02)
+    attempts = 0
+
+    async def broken(reader, writer):
+        nonlocal attempts
+        attempts += 1
+        await reader.read(2000)
+        writer.write(reply)
+        writer.close()
+
+    server = await asyncio.start_server(broken, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    runner = connection.AgentRunner(
+        websocket_url=f"ws://127.0.0.1:{port}/agent/ws", agent_token="ma_test", models_dir=tmp_path,
+        detect_hardware=lambda: None,
+    )
+    task = asyncio.create_task(runner.run_forever())
+    for _ in range(200):
+        if attempts >= 3:
+            break
+        await asyncio.sleep(0.02)
+    alive = not task.done()
+    task.cancel()
+    server.close()
+    assert attempts >= 3 and alive

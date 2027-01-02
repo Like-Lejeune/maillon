@@ -32,6 +32,16 @@ $M topup client@exemple.com 25 --note "MoMo réf. 123456"
 docker logs --tail 50 maillon-production-server-1
 ```
 
+## Tester le serveur en ligne
+
+```bash
+cd /srv/apps/maillon && python3 vps/tester.py
+```
+
+Vérifie les adresses, le HTTPS, la sécurité, les comptes, la facturation, la
+sauvegarde (restaurée dans une base d'essai) et, si une machine est en ligne, de
+vraies réponses. Les comptes de test sont suspendus à la fin.
+
 ## Vérifié automatiquement
 
 `.github/workflows/vps.yml` exécute ce même script sur une machine Ubuntu neuve,

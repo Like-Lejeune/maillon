@@ -36,6 +36,9 @@ jobs:
           curl -fsS http://maillon.psikalab.space/ | grep -q "Chaque machine compte"
           docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
 
+      - name: Campagne de tests, sans machine
+        run: cd /srv/apps/maillon && python3 vps/tester.py --http && sleep 61
+
       - name: Ajouter le modèle depuis Hugging Face
         run: |
           docker exec maillon-production-server-1 python -m app.cli add-hf qwen3-1.7b \
@@ -94,6 +97,35 @@ jobs:
           assert r.choices[0].message.content.strip() and "think>" not in r.choices[0].message.content
           PY
           /tmp/va/bin/python /tmp/q.py
+
+      - name: Campagne de tests, avec une vraie machine
+        run: sleep 61; cd /srv/apps/maillon && python3 vps/tester.py --http
+
+      - name: Serveur tué en pleine réponse
+        run: |
+          cat > /tmp/kill.py <<'PY'
+          import subprocess, threading, time
+          from openai import OpenAI
+          c = OpenAI(base_url="http://appmaillon.psikalab.space/v1", api_key=open("/tmp/key").read().strip(), max_retries=0, timeout=60)
+          threading.Timer(4, lambda: subprocess.run(["docker", "kill", "maillon-production-server-1"], check=True)).start()
+          try:
+              for _ in c.chat.completions.create(model="qwen3-1.7b", stream=True, max_tokens=900, messages=[{"role": "user", "content": "Raconte une très longue histoire."}]): pass
+              raise SystemExit("la réponse aurait dû être coupée")
+          except Exception as e: print("coupure vue par le client :", type(e).__name__)
+          subprocess.run(["docker", "start", "maillon-production-server-1"], check=True)
+          for _ in range(40):
+              time.sleep(3)
+              try:
+                  r = c.chat.completions.create(model="qwen3-1.7b", max_tokens=20, messages=[{"role": "user", "content": "Dis bonjour."}])
+                  print("service rétabli :", r.choices[0].message.content); break
+              except Exception as e: print("…", type(e).__name__)
+          else: raise SystemExit("le service ne s'est pas rétabli")
+          PY
+          /tmp/va/bin/python /tmp/kill.py
+          docker logs maillon-production-server-1 2>&1 | grep "interrompue"
+          P='docker exec maillon-production-postgres-1 psql -U maillon -At -c'
+          test "$($P 'SELECT coalesce(sum(reserved),0) FROM balances')" = 0
+          test "$($P "SELECT count(*) FROM jobs WHERE error_code = 'server_restart' AND cost IS NULL")" = 1
 
       - name: Journaux
         if: failure()
